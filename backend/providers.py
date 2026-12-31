@@ -106,7 +106,7 @@ def select(question,results,provider,*,public=False,free_only=False,transport=No
         raise Blocked("request_or_validation_failed") from None
 
 def post(provider,url,key,body,transport=None,ledger=None,*,timeout=15):
-    path=ledger or Path(__file__).resolve().parents[2]/"work"/"usage.sqlite3"
+    path=ledger or Path.home()/".doclens-usage.sqlite3"
     try:
         day=reserve(path,provider)
         with httpx.Client(transport=transport,trust_env=False,follow_redirects=False,timeout=timeout) as client:

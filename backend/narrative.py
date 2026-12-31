@@ -1,6 +1,6 @@
 """Anchor narrative sentences in ordered source text. Never use fuzzy matching."""
 import re
-from evidence18 import supported
+from backend.evidence import supported
 
 GUIDANCE = """For an overview of a book, write 6 to 8 concise sentences in reading order.
 Cover the initial situation, the main problem, changes, turning points and final outcome where shown.

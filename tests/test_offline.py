@@ -8,11 +8,11 @@ import unittest
 import httpx
 import pymupdf
 
-from audit19 import audit
-from book19 import anchor
-from evidence18 import supported
-from native17 import analyze
-from reader17_host import Query, generate
+from backend.audit import audit
+from backend.narrative import anchor
+from backend.evidence import supported
+from backend.documents import analyze
+from backend.server import Query, generate
 
 
 class HeldOutBook(unittest.TestCase):
@@ -77,8 +77,8 @@ class HeldOutBook(unittest.TestCase):
         self.assertTrue(supported('Work began in May','Work began in May'))
 
     def test_heading_is_not_evidence(self):
-        from book19 import narrative
-        from reader17_host import Claim
+        from backend.narrative import narrative
+        from backend.server import Claim
         rows=['Chapter 1 Lost fleet — The crew returned safely.']*9
         results=narrative(rows,[Claim(id=1,text='Lost fleet',quote='Lost fleet')])
         self.assertTrue(results and all(c.get('excerpt') for c in results))

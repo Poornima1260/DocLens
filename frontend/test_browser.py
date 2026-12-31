@@ -2,7 +2,7 @@
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 import os,threading,subprocess,sys
 from pathlib import Path
-os.chdir(Path(__file__).parent/'public')
+os.chdir(Path(__file__).resolve().parent/'public')
 rules={}
 for line in Path('_headers').read_text().splitlines():
     if line.startswith('/'):key=line
@@ -18,4 +18,4 @@ class Local(SimpleHTTPRequestHandler):
         return 'application/octet-stream' if path.endswith('.gz') else 'application/javascript' if path.endswith('.mjs') else super().guess_type(path)
 server=ThreadingHTTPServer(('127.0.0.1',0),Local)
 threading.Thread(target=server.serve_forever,daemon=True).start()
-raise SystemExit(subprocess.call(['node','../'+sys.argv[1]+'.cjs','http://127.0.0.1:'+str(server.server_port),*sys.argv[2:]]))
+raise SystemExit(subprocess.call(['node','../comparison.cjs','http://127.0.0.1:'+str(server.server_port)]))

@@ -1,10 +1,10 @@
 import unittest,tempfile,base64,json,httpx,pymupdf
 from pathlib import Path
-from book19 import anchor,narrative
-from native17 import analyze
-from reader17_host import Claim
+from backend.narrative import anchor,narrative
+from backend.documents import analyze
+from backend.server import Claim
 
-from audit19 import audit
+from backend.audit import audit
 
 class Narrative(unittest.TestCase):
     def test_fallback_is_not_generated(self):

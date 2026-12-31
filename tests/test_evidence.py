@@ -2,8 +2,8 @@
 import json,tempfile,unittest
 from pathlib import Path
 import httpx
-from evidence18 import supported
-from reader17_host import generate,Query
+from backend.evidence import supported
+from backend.server import generate,Query
 
 class EvidenceTests(unittest.TestCase):
     def test_negation(self):

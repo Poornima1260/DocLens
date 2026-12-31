@@ -1,0 +1,17 @@
+# Browser runtime bundled from @wllama/wllama and @noble/hashes.
+frontend/public/engine11.mjs linguist-generated=true linguist-vendored=true
+frontend/public/runtime-license.txt linguist-generated=true
+
+# npm resolves the dependency graph. Keep package.json and authored code visible.
+frontend/package-lock.json linguist-generated=true
+
+# Local copies created by frontend/vendor.py (also ignored by Git).
+frontend/public/pdf.min.mjs linguist-vendored=true
+frontend/public/pdf.worker.min.mjs linguist-vendored=true
+frontend/public/tesseract.min.js linguist-vendored=true
+frontend/public/worker.min.js linguist-vendored=true
+frontend/public/tesseract-core-lstm.js linguist-vendored=true
+frontend/public/engine[0-3].bin linguist-generated=true
+frontend/public/english[0-3].bin linguist-generated=true
+frontend/public/licenses.txt linguist-generated=true
+frontend/public/eng.traineddata.gz linguist-vendored=true

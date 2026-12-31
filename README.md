@@ -2,24 +2,46 @@
 
 [Open the browser reader](https://doclens-lab-50757b.pages.dev/). Open privately to search, compare files, inspect pages and read chapter excerpts. Use the numbered source links to check the evidence. The original single-file Worker remains below.
 
+## Repository layout
+
+| Location | Purpose |
+| --- | --- |
+| [frontend/](frontend/) | Browser code, desktop bridge, npm dependencies and asset build |
+| [backend/](backend/) | Python server, Gemini integration, evidence checks and narrative summaries |
+| [tests/](tests/) | Offline Python regression tests |
+| [docs/](docs/) | Book evaluation criteria |
+| [doclens.mjs](doclens.mjs) | Original standalone Cloudflare Worker, retained for compatibility |
+
 ## Run the current reader
 
 Use Windows, Python 3.12 and Node.js 22. From a clean checkout in PowerShell run
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-npm ci --prefix reader17 --ignore-scripts
-.\.venv\Scripts\python.exe reader17/vendor.py
-.\.venv\Scripts\python.exe -m unittest test_reader18 test_book19 test_offline20
-.\.venv\Scripts\python.exe reader17_host.py
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+npm ci --prefix frontend --ignore-scripts
+.\.venv\Scripts\python.exe frontend/vendor.py
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m backend.server
 ```
 
-This serves the reader on http://127.0.0.1:8744/. The build copies pinned PDF.js and English OCR files and license notices. For a static deployment publish reader17/public after the build. The optional local language model requires separate weights.
+This serves the reader on http://127.0.0.1:8744/. The build copies pinned PDF.js and English OCR files and license notices. For a static deployment publish frontend/public after the build. The optional local language model requires separate weights.
+
+## Check the build
+
+After installing the dependencies and building the assets, run the browser check with Google Chrome installed.
+
+```powershell
+.\.venv\Scripts\python.exe frontend/test_browser.py
+```
+
+The test starts a temporary loopback server and compares three synthetic files. It requires no API key. The Python tests also check that the backend serves the frontend from the expected paths.
+
+The [Linguist rules](.gitattributes) identify the bundled third-party runtime, lockfile and generated dependencies. They leave handwritten application files in their native languages.
 
 ## Privacy and evidence
 
-Google access is optional. Only configure a Gemini project with billing disabled. Run gemini_setup.py locally to save the credential in Windows Credential Manager. The application cannot verify billing status. The standalone checkout limits requests to 20 attempts per UTC day using a local SQLite counter. This is separate from the provider quota and from other installations.
+Google access is optional. Only configure a Gemini project with billing disabled. Run `python -m backend.gemini_setup` locally to save the credential in Windows Credential Manager. The application cannot verify billing status. The standalone checkout limits requests to 20 attempts per UTC day using a local SQLite counter. This is separate from the provider quota and from other installations.
 
 Public file + Gemini sends the whole selected file again with subsequent questions after browser consent. Use public, non-sensitive material only. Link imports require separate approval and may follow one extra level on the selected origin. The public site cannot directly read your credential.
 
@@ -27,7 +49,7 @@ The chapter digest samples evidence across sections. If model citations are too 
 
 ## Narrative summaries
 
-[Offline validation and book comparison criteria](offline20.md)
+[Offline validation and book comparison criteria](docs/book-evaluation.md)
 
 For a chapter digest, the reader requests chronological sentences with short verbatim evidence. It accepts a corrected source number only if a sufficiently long quotation occurs in exactly one supplied passage. A partial digest preserves supported sentences and fills gaps with labeled original excerpts. In full PDF mode, missing thirds are marked explicitly. Opening, middle and closing describe positions in readable material, not proof that every event or theme was covered.
 

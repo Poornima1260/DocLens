@@ -1,6 +1,6 @@
 # Offline narrative validation · December 31, 2026
 
-Run `python -m unittest test_reader18 test_book19 test_offline20` with the reader dependencies installed. No credential is required. The 15-page fictional PDF is constructed in memory. Mocked replies exercise the actual digest and full-document parsing paths, including shuffled source numbers. Expected outcomes are fixed in the test. The checks cover altered quantities, missing uncertainty, clipped negations, attribution, chapter metadata and incomplete source coverage. They measure filtering and citation recovery, not Gemini's reasoning quality.
+Run `python -m unittest discover -s tests` with the reader dependencies installed. No credential is required. The 15-page fictional PDF is constructed in memory. Mocked replies exercise the actual digest and full-document parsing paths, including shuffled source numbers. Expected outcomes are fixed in the test. The checks cover altered quantities, missing uncertainty, clipped negations, attribution, chapter metadata and incomplete source coverage. They measure filtering and citation recovery, not Gemini's reasoning quality.
 
 ## Criteria for the next live comparison
 
