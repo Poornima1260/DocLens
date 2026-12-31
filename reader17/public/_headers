@@ -1,0 +1,20 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cache-Control: no-cache
+/
+  Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+/index.html
+  Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+/404.html
+  Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+/ocr-loader.js
+  Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+/worker.min.js
+  Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+/pdf.worker.min.mjs
+  Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' blob:; font-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+/network11.js
+  Content-Security-Policy: default-src 'none'; connect-src https:

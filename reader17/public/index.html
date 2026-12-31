@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>DocLens · Ask your documents</title><link rel="stylesheet" href="/site.css">
+<script defer src="/evidence.js"></script><script defer src="/grid.js"></script><script defer src="/ink.js"></script><script defer src="/remote.js"></script><script defer src="/vision11.js"></script><script defer src="/reason11.js"></script><script defer src="/gemini.js"></script><script defer src="/study.js"></script><script defer src="/guide17.js"></script><script defer src="/reader.js"></script><script defer src="/app.js"></script></head>
+<body><header><div class="wrap bar"><strong><span class="logo" aria-hidden="true">◩</span> DocLens</strong><span class="pill">Private browser session</span><button id="info">How it works</button></div></header>
+<main class="wrap"><div id="drop"><div class="welcome">
+<svg width="184" height="132" viewBox="0 0 184 132" aria-hidden="true" fill="none" stroke="#16473c" stroke-width="2.5" stroke-linecap="round">
+<ellipse cx="92" cy="119" rx="72" ry="6" fill="#dde7df" stroke="none"/>
+<rect x="40" y="18" width="74" height="94" rx="6" fill="#95dbb8" transform="rotate(-15 77 65)"/>
+<g transform="rotate(7 95 64)"><rect x="58" y="10" width="76" height="102" rx="6" fill="white"/>
+<path d="M71 29h28M71 42h49M71 52h49M71 62h33M71 85h49M71 95h32"/>
+<path stroke="#f6ce66" stroke-width="8" d="M72 62h35"/><path d="M71 62h33"/></g>
+<circle cx="114" cy="71" r="26" fill="#f3fff9" fill-opacity=".94" stroke-width="5"/>
+<path d="M134 90l23 23" stroke-width="11"/><path stroke="#f6ce66" stroke-width="11" d="M96 72h34"/><path d="M96 72h34M99 60h23M99 84h20"/>
+<path d="M154 16v16m-8-8h16M14 65h9m-4-5v10"/></svg>
+<h1>Ask your documents.</h1><p>Find an answer, compare files or summarize a book.<br>Check each answer against the original page.</p></div>
+<div class="choose"><input type="file" id="file" multiple accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp" hidden><button id="browse">＋ Open privately</button><input hidden type="file" id="publicPicker" accept="application/pdf,image/png,image/jpeg,image/webp"><button id="public17">Public file + Gemini</button><button hidden id="revoke">Turn off Gemini</button><button id="byURL">Import a link ↗</button><span>Or drop PDFs or images here · 5 files · 80 MB · 600 pages</span></div></div><div id="progress" role="status"></div>
+<nav aria-label="Sample PDFs"><small>Try a sample</small></nav>
+<div class="grid"><section id="source"><div class="bar"><b id="title"></b><button id="forget">Close files ×</button></div>
+<div class="desk"><div id="paper"><canvas hidden id="canvas"></canvas><div hidden id="mark"></div></div></div><div id="pager" hidden class="bar"><select id="jump" aria-label="Go to page"></select><button id="prev">← Back</button><span id="num"></span><button id="next">Next →</button><button id="scan">Read scan</button><button id="scanAll">Scan missing pages</button></div></section>
+<section class="ask"><h2>Ask your document</h2><div id="refs17"></div><div id="turns"></div>
+<form><label for="q">Your question</label><div class="entry"><input id="q" required maxlength="800" autocomplete="off"><button>Ask ↑</button></div></form>
+<div id="tools" hidden><div class="bar"><button id="outline">Summarize</button><button id="compare">Compare files</button><button id="visual">Inspect page</button><button id="links">Links</button></div>
+<div class="bar"><button id="settings" aria-expanded="false" aria-controls="models">AI options</button><button hidden id="stopAI">Stop</button></div><div id="models" class="bar" hidden><label for="localAI"><input type="checkbox" id="localAI"> On-device AI</label><small id="aiStatus"></small><button id="engineOpen">Local model</button></div></div>
+<div id="suggest"></div><div id="answer17" aria-live="polite"></div><div id="result" aria-live="polite"></div>
+<div id="memory" hidden><span id="context"></span> <button id="reset">Clear context</button></div><div class="foot"><span id="stats">No searches yet</span><button id="feedback">Give feedback</button></div></section></div>
+<footer>Local by default · Optional Gemini review on Windows · English scan recognition · <a href="/licenses.txt">Licenses</a></footer></main>
+<dialog id="urlDialog"><h2>Read a public link</h2>
+<p>Use the final HTTPS address of a public article, PDF or image. The site receives your request and IP address, without cookies or your other files. Some sites block access. Importing adds a source and resets chat and scans.</p>
+<input id="urlInput" type="url" aria-label="Public HTTPS URL" placeholder="https://…" maxlength="2048" autocomplete="off">
+<p id="urlStatus" role="status"></p><div class="bar"><button id="importURL">Read link</button><button id="urlClose">Cancel</button></div></dialog>
+<dialog id="engineDialog"><h2>Private text model</h2>
+<p>Use Qwen3 0.6B on this device. Best on a desktop with 3 GB of free memory. Small models can be wrong. Check citations.</p>
+<p>1. <a id="weights" target="_blank" rel="noopener noreferrer" href="https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf">Download the official Q8 model (639 MB)</a></p>
+<p>2. Select the saved file. This loads a verified 10 MB runtime from jsDelivr. Your model, questions and documents stay here.</p>
+<input hidden type="file" id="weightsFile" accept=".gguf"><div class="bar"><button id="chooseWeights">Select model file</button><button id="engineClose">Close</button></div><p id="engineStatus" role="status"></p></dialog>
+<dialog id="help"><form method="dialog"><button class="close">Close ×</button></form><h2 id="heading"></h2><p id="detail"></p><div id="extra"></div></dialog>
+</body></html>

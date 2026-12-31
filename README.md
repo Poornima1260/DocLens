@@ -1,5 +1,33 @@
 # DocLens
 
+[Open the browser reader](https://doclens-lab-50757b.pages.dev/). Open privately to search, compare files, inspect pages and read chapter excerpts. Use the numbered source links to check the evidence. The original single-file Worker remains below.
+
+## Run the current reader
+
+Use Windows, Python 3.12 and Node.js 22. From a clean checkout in PowerShell run
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm ci --prefix reader17 --ignore-scripts
+.\.venv\Scripts\python.exe reader17/vendor.py
+.\.venv\Scripts\python.exe -m unittest test_reader18
+.\.venv\Scripts\python.exe reader17_host.py
+```
+
+This serves the reader on http://127.0.0.1:8744/. The build copies pinned PDF.js and English OCR files and license notices. For a static deployment publish reader17/public after the build. The optional local language model requires separate weights.
+
+## Privacy and evidence
+
+Google access is optional. Only configure a Gemini project with billing disabled. Run gemini_setup.py locally to save the credential in Windows Credential Manager. The application cannot verify billing status. The standalone checkout limits requests to 20 attempts per UTC day using a local SQLite counter. This is separate from the provider quota and from other installations.
+
+Public file + Gemini sends the whole selected file again with subsequent questions after browser consent. Use public, non-sensitive material only. Link imports require separate approval and may follow one extra level on the selected origin. The public site cannot directly read your credential.
+
+The chapter digest samples evidence across sections. If model citations are too concentrated or unsupported, the reader returns distributed original excerpts. Quote, name, number and negation checks can miss reasoning errors. Different figures may reflect amendments. Pen marks and visual observations require manual verification and cannot authenticate a signer.
+
+## Original Worker
+
+
 [Open DocLens](https://doclens.doclens-50757b.workers.dev/) and select **Try example** to find the Orion depot on page 2.
 
 This repository contains the Cloudflare Worker serving the browser edition of DocLens. PDF.js loads from jsDelivr. The browser extracts text and ranks matching lines with BM25. PDF contents stay in the tab.

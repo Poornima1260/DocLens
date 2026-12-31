@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+node_modules/
+.env*
+*.sqlite*
+*.gguf
+*.pdf
+!reader17/public/guide.pdf
+!reader17/public/invoice.pdf
+!reader17/public/approval.pdf
+reader17/public/*.bin
+reader17/public/*.min.*
+reader17/public/*.gz
+reader17/public/tesseract-core-lstm.js
+reader17/public/licenses.txt
