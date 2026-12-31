@@ -1,4 +1,9 @@
 """Independent, exact page checks. These do not measure semantic entailment."""
+import re
+
+def passage(text):
+    return re.sub(r'^(?:chapter|part|section)\s+.{1,150}? — ', '', text, flags=re.I)
+
 def audit(result,pages,digest=None):
     if 'error' in result:return {'status':'unavailable'}
     generated=matched=fallback=0
@@ -9,10 +14,11 @@ def audit(result,pages,digest=None):
         if digest is not None:
             n=claim.get('id')
             row=digest[n-1] if type(n) is int and 1<=n<=len(digest) else {}
-            if page!=row.get('page') or quote not in row.get('text',''):
+            source=passage(row.get('text',''))
+            if claim.get('excerpt'):
+                quote=passage(quote)
+            if page!=row.get('page') or quote not in source:
                 quote=''
-            elif claim.get('excerpt'):
-                quote=quote.partition(' — ')[2]
         ok=bool(type(page) is int and 1<=page<=len(pages) and quote.strip()
                 and quote in pages[page-1])
         claim['page_match']=ok

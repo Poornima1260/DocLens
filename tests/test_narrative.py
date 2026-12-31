@@ -15,6 +15,20 @@ class Narrative(unittest.TestCase):
         self.assertEqual(stats['generated'],0)
         self.assertEqual(stats['matched_physical_thirds'],[])
         self.assertEqual(stats['status'],'no_generated_summary')
+    def test_heading_alone_is_not_digest_evidence(self):
+        rows=[dict(page=1,text='Chapter I — A storm began.')]
+        result=dict(claims=[dict(id=1,page=1,quote='Chapter I')])
+        stats=audit(result,['Chapter I A storm began.'],rows)
+        self.assertEqual(stats['exact_page_matches'],0)
+
+    def test_unlabelled_excerpt_keeps_its_text(self):
+        source='At dawn — a storm began.'
+        result=dict(claims=[dict(id=1,page=1,quote=source,excerpt=True)])
+        audit(result,['a storm began.'],[dict(page=1,text=source)])
+        self.assertFalse(result['claims'][0]['page_match'])
+        audit(result,[source],[dict(page=1,text=source)])
+        self.assertTrue(result['claims'][0]['page_match'])
+
     def test_misattributed_page(self):
         r=dict(claims=[dict(id=1,page=2,quote='A storm began.')])
         stats=audit(r,['A storm began.','A storm began.'],[dict(page=1,text='A storm began.')])
