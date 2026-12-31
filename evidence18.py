@@ -1,14 +1,21 @@
 """Conservative support checks, not a proof of entailment."""
 import re
 def supported(text,quote):
-    def numbers(t):return set(re.findall(r'(?<!\w)[+-]?\d+(?:[.,]\d+)*%?',t))
+    def numbers(t):
+        t=re.sub(r'(?<=\d)\s+(?=%)', '', t.replace('−','-'))
+        t=re.sub(r'(?<!\w)([+-])\s+(?=\d)',r'\1',t)
+        return re.findall(r'(?<!\w)[+-]?\d+(?:[.,]\d+)*%?',t)
     def words(t):return set(re.findall(r'[^\W\d_]{4,}',t.casefold()))
-    if not quote.strip() or numbers(text)-numbers(quote):return False
+    # Keep amounts in order, including repeated amounts.
+    amounts=iter(numbers(quote))
+    if not quote.strip() or any(value not in amounts for value in numbers(text)):return False
     if re.search(r'\[\d+\]',text):return False
     neg=r"\b(no|never|not|without|cannot|neither|none)\b|n['’]t\b"
     if bool(re.search(neg,text,re.I))!=bool(re.search(neg,quote,re.I)):return False
     for a,b in [('approved','rejected'),('increased','decreased'),('before','after'),('passed','failed'),('paid','unpaid')]:
         if any(x in words(text) and y in words(quote) and x not in words(quote) for x,y in [(a,b),(b,a)]):return False
+    uncertain=r'\b(?:might|possibly|perhaps|allegedly|reportedly|could|(?-i:may)(?=\s+[a-z]))\b'
+    if re.search(uncertain,quote,re.I) and not re.search(uncertain,text,re.I):return False
     keys=words(text)-set('that this with from they their there about were have been which into when'.split())
     if keys and len(keys&words(quote))/len(keys)<.45:return False
     names=set(re.findall(r'\b[A-Z][a-z]{2,}\b',text))

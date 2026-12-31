@@ -35,6 +35,7 @@ def anchor(sources,n,quote,text):
     if original[0].isdigit() and re.search(r'(?:[+−-]|\d[.,])$',left):return
     if original[-1].isdigit() and re.match(r'(?:[.,]\d|\s*%)',right):return
     if not supported(text,original):return
+    if re.search(r'\b(?:might|(?-i:may)|could|possibly|perhaps|allegedly|reportedly)(?:\s+(?:have|be|been|actually|already))?\s*$',left,re.I):return
     # Reject a clipped negation, including intervening adverbs.
     if re.search(r"\b(?:not|never|without|no|cannot|[\w]+n['’]t)(?:\s+[\w-]+){0,3}\s*$",left,re.I):return
     # Reject subject/object inversions involving two explicit names.
@@ -45,8 +46,10 @@ def anchor(sources,n,quote,text):
 def narrative(sources,claims):
     total=len(sources)
     results={}
+    # A heading added by the browser is metadata, not evidence on the cited page.
+    passages=[re.sub(r'^(?:chapter|part|section)\s+.{1,150}? — ', '',s,flags=re.I) for s in sources]
     for c in claims:
-        pair=anchor(sources,c.id,c.quote or c.text,c.text)
+        pair=anchor(passages,c.id,c.quote or c.text,c.text)
         if not pair:continue
         n,quote=pair
         results[n]=dict(id=n,text=c.text,quote=quote,stage=stage(n,total))
