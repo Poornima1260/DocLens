@@ -70,7 +70,10 @@ const Guide=(()=>{
    panel.replaceChildren()
    add(panel,'b',data.claims.length?'Gemini draft · check the sources':'No supported answer returned. Check the local evidence.')
    if(q&&data.claims.length)s.prior=[...(s.prior||[]),q].slice(-2)
+   if(data.missing?.length)add(panel,'p','Partial summary. No verified text for '+data.missing.join(', ')+'.')
+   let stage=''
    for(const c of data.claims){
+    if(c.stage&&stage!==c.stage){stage=c.stage;add(panel,'b',stage)}
     add(panel,'p',c.text)
     const d=add(panel,'details','')
     add(d,'summary',(c.visual?'Visual estimate · verify':'Matching quotation')+' · page '+c.page)

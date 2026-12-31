@@ -11,7 +11,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 npm ci --prefix reader17 --ignore-scripts
 .\.venv\Scripts\python.exe reader17/vendor.py
-.\.venv\Scripts\python.exe -m unittest test_reader18
+.\.venv\Scripts\python.exe -m unittest test_reader18 test_book19
 .\.venv\Scripts\python.exe reader17_host.py
 ```
 
@@ -24,6 +24,12 @@ Google access is optional. Only configure a Gemini project with billing disabled
 Public file + Gemini sends the whole selected file again with subsequent questions after browser consent. Use public, non-sensitive material only. Link imports require separate approval and may follow one extra level on the selected origin. The public site cannot directly read your credential.
 
 The chapter digest samples evidence across sections. If model citations are too concentrated or unsupported, the reader returns distributed original excerpts. Quote, name, number and negation checks can miss reasoning errors. Different figures may reflect amendments. Pen marks and visual observations require manual verification and cannot authenticate a signer.
+
+## Narrative summaries
+
+For a chapter digest, the reader requests chronological sentences with short verbatim evidence. It accepts a corrected source number only if a sufficiently long quotation occurs in exactly one supplied passage. A partial digest preserves supported sentences and fills gaps with labeled original excerpts. In full PDF mode, missing thirds are marked explicitly. Opening, middle and closing describe positions in readable material, not proof that every event or theme was covered.
+
+The offline tests replay wrong source numbering, repeated excerpts, switched actors, negation and missing evidence. These are regression checks, not a measure of live model accuracy.
 
 ## Original Worker
 

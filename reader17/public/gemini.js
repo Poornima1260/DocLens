@@ -3,9 +3,11 @@
 const GeminiReview=(()=>{
  const local='http://127.0.0.1:8744',site='https://doclens-lab-50757b.pages.dev'
  function render(panel,claims,hits,view,page){
-  panel.textContent=claims.length?(claims[0].text.startsWith('Selected passage ')?'Local fallback · Original passages across the book':'Gemini draft · Check each source'):'No supported answer returned.'
+  panel.textContent=claims.length?(claims.some(c=>c.partial)?'Partial digest · Gaps filled with original passages':'Gemini draft · Check each source'):'No supported answer returned.'
+  let stage=''
   for(const c of claims){
-   add(panel,'p',c.text)
+   if(c.stage&&stage!==c.stage){stage=c.stage;add(panel,'b',stage)}
+   add(panel,'p',c.excerpt?'Original excerpt':c.text)
    if(c.id)add(panel,'small','“'+c.quote+'”')
    add(panel,'button',c.id?'View source ['+c.id+'] · '+(hits[c.id-1].sourceLabel||'page '+hits[c.id-1].page):'Image observation · verify on page '+page,()=>{
     const hit=hits[c.id-1]

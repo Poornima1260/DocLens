@@ -1,5 +1,6 @@
 """Single-request, consent-gated public file analysis, sharing the original quota."""
 from evidence18 import supported
+from book19 import GUIDANCE,anchor,stage
 import re, json, base64, httpx,sqlite3
 from contextlib import closing
 from providers import reserve,Blocked
@@ -19,8 +20,9 @@ def analyze(data,ledger,credential,transport=None):
     else:pages=['']
     q=data['question']
     if not isinstance(q,str) or not 1<=len(q)<=1500:raise ValueError()
+    overview=len(pages)>=12 and bool(re.search(r'\b(summary|summarize|summarise|overview|synopsis)\b',q,re.I)) and not re.search(r'\b(?:page|chapter|section)\s+\w+',q,re.I)
     key=credential()
-    body={'systemInstruction':{'parts':[{'text':PROMPT}]},'contents':[{'role':'user','parts':[{'inlineData':{'mimeType':mime,'data':data['file']}},{'text':q}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':2200}}
+    body={'systemInstruction':{'parts':[{'text':PROMPT+(GUIDANCE if overview else '')}]},'contents':[{'role':'user','parts':[{'inlineData':{'mimeType':mime,'data':data['file']}},{'text':q}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':2200}}
     day=reserve(ledger,'gemini')
     with httpx.Client(trust_env=False,transport=transport,timeout=90) as client:
         resp=client.post('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',headers={'x-goog-api-key':key},json=body)
@@ -33,6 +35,17 @@ def analyze(data,ledger,credential,transport=None):
     candidate=result['candidates'][0]
     if candidate['finishReason']!='STOP':raise ValueError()
     claims=json.loads(candidate['content']['parts'][-1]['text'])['claims']
+    if overview:
+        verified={}
+        for c in claims[:8]:
+            if c.get('visual') is True:continue
+            pair=anchor(pages,c.get('page'),c.get('quote'),c.get('text'))
+            if not pair:continue
+            n,quote=pair
+            verified[n]=dict(page=n,text=c['text'],quote=quote,visual=False,stage=stage(n,len(pages)))
+        ordered=[verified[n] for n in sorted(verified)]
+        missing=[s for s in ('Opening','Middle','Closing') if not any(c['stage']==s for c in ordered)]
+        return dict(claims=ordered,rejected=len(claims)-len(ordered),missing=missing)
     accepted=[]
     for c in claims[:8]:
         n,t=c['page'],c['text']
