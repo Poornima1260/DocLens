@@ -4,7 +4,22 @@ from book19 import anchor,narrative
 from native17 import analyze
 from reader17_host import Claim
 
+from audit19 import audit
+
 class Narrative(unittest.TestCase):
+    def test_fallback_is_not_generated(self):
+        rows=[dict(page=1,text='Chapter 1 — A storm began.')]
+        r=dict(claims=[dict(id=1,page=1,quote=rows[0]['text'],excerpt=True)])
+        stats=audit(r,['A storm began.'],rows)
+        self.assertTrue(r['claims'][0]['page_match'])
+        self.assertEqual(stats['generated'],0)
+        self.assertEqual(stats['matched_physical_thirds'],[])
+        self.assertEqual(stats['status'],'no_generated_summary')
+    def test_misattributed_page(self):
+        r=dict(claims=[dict(id=1,page=2,quote='A storm began.')])
+        stats=audit(r,['A storm began.','A storm began.'],[dict(page=1,text='A storm began.')])
+        self.assertEqual(stats['exact_page_matches'],0)
+
     def setUp(self):
         self.src=[f'The keeper recorded observation number {i} at dawn.' for i in range(1,31)]
     def test_clustered_ids(self):
@@ -21,6 +36,14 @@ class Narrative(unittest.TestCase):
         self.assertIsNone(anchor(['Ada rescued Mira in the harbor.'],1,'Ada rescued Mira in the harbor.','Mira rescued Ada in the harbor.'))
     def test_clipped_negation(self):
         self.assertIsNone(anchor(['The group was not approved by the panel.'],1,'approved by the panel','approved by the panel'))
+    def test_clipped_values(self):
+        for full,short in [('150','15'),('15.75','15'),('15%','15'),('1500','150')]:
+            claim='Orion received '+short
+            self.assertIsNone(anchor(['Orion received '+full],1,claim,claim))
+        self.assertEqual(anchor(['Orion received 150.'],1,'Orion received 150','Orion received 150')[0],1)
+    def test_clipped_adverb(self):
+        for prefix in ['did not actually', "didn’t ever", 'could never quite']:
+            self.assertIsNone(anchor(['Ada '+prefix+' reach the harbor.'],1,'reach the harbor','reach the harbor'))
     def test_partial(self):
         c=Claim(id=1,text=self.src[0],quote=self.src[0])
         result=narrative(self.src,[c])

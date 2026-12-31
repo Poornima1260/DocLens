@@ -28,9 +28,15 @@ def anchor(sources,n,quote,text):
     source=' '.join(sources[n-1].split())
     start=canonical(source).index(key)
     original=source[start:start+len(key)]
+    # A substring must not truncate a word, a signed quantity or a percentage.
+    left,right=source[:start],source[start+len(key):]
+    if left and left[-1].isalnum() and original[0].isalnum():return
+    if right and right[0].isalnum() and original[-1].isalnum():return
+    if original[0].isdigit() and re.search(r'(?:[+−-]|\d[.,])$',left):return
+    if original[-1].isdigit() and re.match(r'(?:[.,]\d|\s*%)',right):return
     if not supported(text,original):return
-    # Do not let the quoted substring cut out a preceding negation.
-    if re.search(r"\b(?:not|never|without|no)\s*$",source[:start],re.I):return
+    # Reject a clipped negation, including intervening adverbs.
+    if re.search(r"\b(?:not|never|without|no|cannot|[\w]+n['’]t)(?:\s+[\w-]+){0,3}\s*$",left,re.I):return
     # Reject subject/object inversions involving two explicit names.
     names=[w for w in re.findall(r'\b[A-Z][a-z]{2,}\b',text) if w in original and w not in ('The','This','That')]
     if len(set(names))>=2 and original.index(names[0])>original.index(names[-1]):return
