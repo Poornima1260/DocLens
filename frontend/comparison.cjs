@@ -22,6 +22,13 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  })
  assert.deepEqual(table,[['2024','34'],['2025','52']])
  console.log(line)
+ await p.reload()
+ const report=['The North committee proposed a new ferry in March.',
+  'The North committee did not approve the ferry because the pier was unsafe.',
+  'In July, the council instead funded two buses.']
+ await p.setInputFiles('#file',{name:'Transport.txt',mimeType:'text/plain',buffer:Buffer.from(report.join(' '))})
+ await p.waitForSelector('.reading-guide')
+ assert.deepEqual(await p.locator('.reading-guide p').allTextContents(),report)
  if(process.env.DOCLENS_BOOK){
   await p.reload()
   await p.setInputFiles('#file',process.env.DOCLENS_BOOK)
@@ -29,7 +36,19 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   const chapters=p.locator('#result details details')
   console.log('Detected sections',await chapters.count())
   assert.equal(await chapters.count(),61)
-  console.log(await chapters.nth(33).locator('p').allTextContents())
+  const selected=await p.locator('.reading-guide p').allTextContents()
+  const pages=await p.locator('.reading-guide button').allTextContents()
+  assert.equal(selected.length,8)
+  const cites=selected.map((text,i)=>[Number(pages[i].split(' ').at(-1)),text])
+  if(process.env.DOCLENS_CHECK){
+   await p.evaluate(()=>{globalThis.offerGemini=(_s,_q,hits)=>{globalThis.reviewRows=hits}})
+   await p.click('#outline')
+   await p.waitForFunction(()=>globalThis.reviewRows?.length)
+   const pool=await p.evaluate(()=>globalThis.reviewRows)
+   assert.equal(pool.length,160)
+   require('node:fs').writeFileSync(process.env.DOCLENS_CHECK+'.pool',JSON.stringify(pool))
+  }
+  if(process.env.DOCLENS_CHECK)require('node:fs').writeFileSync(process.env.DOCLENS_CHECK,JSON.stringify(cites))
  }
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

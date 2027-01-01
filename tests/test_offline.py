@@ -82,3 +82,23 @@ class HeldOutBook(unittest.TestCase):
         rows=['Chapter 1 Lost fleet — The crew returned safely.']*9
         results=narrative(rows,[Claim(id=1,text='Lost fleet',quote='Lost fleet')])
         self.assertTrue(results and all(c.get('excerpt') for c in results))
+
+class SentenceReview(unittest.TestCase):
+    def test_ids_preserve_uncertainty_and_missing_coverage(self):
+        rows=[f'The expedition recorded observation {i}.' for i in range(30)]
+        rows[0]='The river rose by seven metres during the storm.'
+        rows[14]='Mina may have opened the eastern route.'
+        rows[-1]='The expedition returned home in late December.'
+        def reply(req):
+            claims=[dict(id=i,text=text,quote='') for i,text in [
+                (30,rows[-1]),(15,'Mina opened the eastern route.'),
+                (0,rows[10]),(1,rows[0])]]
+            return httpx.Response(200,json={'choices':[{'finish_reason':'stop',
+                'message':{'content':json.dumps({'claims':claims})}}]})
+        with TemporaryDirectory() as folder:
+            result=generate(Query(question='Summarize the expedition',sources=rows,consent=True),
+                            'dummy',Path(folder)/'ledger.db',httpx.MockTransport(reply))
+        self.assertEqual([(r['id'],r['quote']) for r in result if not r.get('excerpt')],
+                         [(1,rows[0]),(30,rows[-1])])
+        self.assertTrue(all(r.get('partial') for r in result))
+        self.assertTrue(any(r.get('excerpt') and r['stage']=='Middle' for r in result))

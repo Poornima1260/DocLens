@@ -9,3 +9,13 @@ One additional free diagnostic request used a stricter extraction prompt. Of sev
 Chapter scoring now favors decisions and outcomes. The reader spreads up to 160 passages across longer digests. Sparse samples can still miss critical events. Book comprehension remains unresolved. No generated content or private document is included here.
 
 With DOCLENS_BOOK pointing to the 370-page fixture, the Chrome test detected all 61 chapters. After trimming incomplete tails the two selected chapter XXXIV excerpts end in complete sentences. The second records objections about Wickham, but neither quotes the rejection itself. Detection and coverage are separate metrics.
+
+## Reading guide and sentence review
+
+For English page text, the browser selects up to eight sentences in source order. The guide uses recurring subjects and event words, with buttons to inspect each page. It can miss context, including events split across pages. Scanned pages may need OCR and are excluded from the sentence guide.
+
+For long single documents, optional Windows Gemini review can use up to 160 sentences. The server retrieves the original sentence by ID and checks the wording of each claim. Missing coverage is filled with labeled excerpts. A draft still requires human review.
+
+Chrome detected 61 chapters in the 370-page fixture. Independent PyMuPDF extraction matched all eight guide selections and all 160 review inputs on their cited pages. A separate synthetic transport record retained the negative decision and subsequent alternative in order.
+
+The first live sentence-pool review yielded no accepted claims. With sentence IDs, three claims passed and were checked against pages 4, 10 and 348. Mr. Bennet visited Mr. Bingley early, Mrs. Bennet saw admiration for her eldest daughter, and Bingley suggested a group walk. No middle claim survived. This is a partial result with poor plot coverage. Matching quotations alone cannot establish comprehension. These tests used two free Gemini calls, without a new full-PDF upload.

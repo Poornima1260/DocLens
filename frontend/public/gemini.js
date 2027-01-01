@@ -11,7 +11,7 @@ const GeminiReview=(()=>{
    if(c.id)add(panel,'small','“'+c.quote+'”')
    add(panel,'button',c.id?'View source ['+c.id+'] · '+(hits[c.id-1].sourceLabel||'page '+hits[c.id-1].page):'Image observation · verify on page '+page,()=>{
     const hit=hits[c.id-1]
-    if(hit)view(hit.page,hit)
+    if(hit)view(hit.page,hit.origin==='Sentence'?undefined:hit)
     else view(page)
     document.getElementById('source').scrollIntoView({block:'center'})
    })

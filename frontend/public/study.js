@@ -108,6 +108,54 @@ const Study=(()=>{
   }
   return summary
  }
+ // Preserve full sentences, polarity and source coordinates. Never join across pages.
+ function readingGuide(rows,pool){
+  if(!Intl.Segmenter)return []
+  const blocks=[],seen=new Set(),events=[]
+  for(const r of rows){
+   if(r.origin!=='Page text'||!r.text.trim()||/^(chapter|section|part)\s+\w+[.]?$/i.test(r.text))continue
+   const last=blocks.at(-1)
+   if(!last||last.page!==r.page||Math.abs(last.x-r.x)>.075||
+      r.y-last.bottom>.04||r.y<last.bottom-.015||last.text.length>6000){
+    blocks.push({page:r.page,x:r.x,bottom:r.y+r.h,text:r.text})
+   }else{
+    last.text+=' '+r.text
+    last.bottom=r.y+r.h
+   }
+  }
+  const segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
+  for(const block of blocks){
+   let prefix=''
+   for(const part of segmenter.segment(block.text)){
+    const text=(prefix+part.segment).trim()
+    prefix=''
+    if(/\b(?:Mr|Mrs|Ms|Dr|Prof|St)\.$/.test(text)){prefix=text+' ';continue}
+    if(text.length<32||text.length>340||!/^["“·]?[A-Z]/.test(text)||
+       !/[.!?][”"’·]?$/.test(text)||seen.has(text)||!block.text.includes(text))continue
+    seen.add(text)
+    const change=/\b(?:approved|rejected|refused|agreed|decided|cancelled|canceled|delayed|discovered|revealed|married|proposed|rescinded|declined|withdrew|accepted|replaced|concluded|confirmed|failed|resigned|reversed|prevented|increased|decreased|completed|denied|postponed|engaged|proposal|marriage|eloped|divorced|confession|accused|consent|resignation|verdict|acquitted|convicted|rescued|died|escaped|arrested|admitted|refusal)\b/i.test(text)
+    const score=Number(change)*5+Number(/\b(?:because|therefore|however|instead|finally|after|until|consequently)\b/i.test(text))*2+
+     Math.min(3,(text.match(/\b[A-Z][a-z]{2,}\b/g)||[]).length)+Number(/\d/.test(text))-
+     Number(/^(?:He|She|It|They|This|That)\b/.test(text))*2
+    const names=[...new Set(text.slice(1).match(/\b[A-Z][a-z]{2,}\b/g)||[])]
+    events.push({text,page:block.page,score,names})
+   }
+  }
+  // Recurring subjects help distinguish central events from incidental dialogue.
+  const frequency=new Map()
+  for(const event of events)for(const name of event.names)frequency.set(name,1+(frequency.get(name)||0))
+  for(const event of events){
+   event.score+=event.names.map(name=>Math.log(frequency.get(name))).sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b,0)
+   if(event.text.length>240)event.score-=2
+  }
+  function choose(limit){
+   const n=Math.min(limit,events.length)
+  return Array.from({length:n},(_,i)=>events.slice(Math.floor(i*events.length/n),
+   Math.floor((i+1)*events.length/n)).reduce((a,b)=>a.score>=b.score?a:b))
+  }
+  pool.push(...choose(160).map(({page,text})=>({page,text,origin:'Sentence'})))
+  return choose(8)
+ }
  // Keep chapter boundaries and page coordinates. Skip repeated page furniture.
  function book(rows,question,limit){
   const chapter=/^(chapter|part|section)\s+(\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten)\b/i
@@ -302,6 +350,22 @@ const Study=(()=>{
     const named=compare?concepts(topic).filter(w=>!['across','budget','both','changed','different','amounts','revised','amendments','original','plan','lists','two'].includes(w)):[]
     const relevant=named.length?selected.filter(h=>named.some(w=>concepts(h.text).includes(w))):selected
     hits.push(...relevant.slice(0,limit).map(h=>s.docs.length===1?h:{...h,sourceLabel:'File '+String.fromCharCode(65+s.docs.indexOf(d))+', page '+(h.page-d.start+1)}))
+    if(summary&&!/\b(?:chapter|part|section)\s+\w+/i.test(q)){
+     const pool=[],guide=readingGuide(rows,pool)
+     if(s.docs.length===1&&pool.length>24)synthesis=pool
+     if(guide.length){
+      const box=add(result,'details','')
+      box.className='reading-guide'
+      box.open=s.docs.length===1
+      if(synthesis)add(result,'small','Gemini review can use '+synthesis.length+' sentences across '+new Set(synthesis.map(r=>r.page)).size+' pages.')
+      add(box,'summary',d.name+' · Reading guide')
+      add(box,'small','Selected sentences in document order. These excerpts can omit events and context.')
+      for(const event of guide){
+       add(box,'p',event.text)
+       add(box,'button',ref(s,event.page),()=>{view(event.page);$('source').scrollIntoView({block:'center'})})
+      }
+     }
+    }
     if(selected.coverage&&selected.length)add(result,'small',selected.coverage)
     if(selected.chapters?.length>1){
      const tree=add(result,'details','')
@@ -314,7 +378,7 @@ const Study=(()=>{
        add(part,'button','View on '+ref(s,h.page),()=>{view(h.page,h);$('source').scrollIntoView({block:'center'})})
       }
      }
-     if(s.docs.length===1){
+     if(s.docs.length===1&&!synthesis){
       const all=selected.chapters.flatMap(c=>c.digest)
       // Spread the source budget across the book, preserving first and last passages.
       synthesis=all.length<=160?all:Array.from({length:160},(_,i)=>all[Math.round(i*(all.length-1)/159)])
