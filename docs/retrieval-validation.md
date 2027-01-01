@@ -66,3 +66,11 @@ Flash retained Mrs. Bennet's arrival, the Lucases being asked for consent, and B
 Against the eight preselected landmarks, both retained drafts only partially represent the opening and ending. Neither retained Darcy's assembly slight, Elizabeth's rejection, Darcy's explanatory letter, Lydia's flight, Mrs. Gardiner's explanation or the renewed proposal. An invitation to Brighton does not establish the later flight. Chapter coverage and quotation matches cannot substitute for plot coverage. Keep the current default pending a wider evaluation.
 
 The Pages reader now reports how many supplied sections are cited by generated statements and warns if the final supplied section is missing. Chrome verified the warning with and without fallback excerpts on preview and production. The Python verifier remains local.
+
+## Full-text book overview
+
+The Windows reader can send page-numbered text in the existing consented full-file overview path. This applies to PDFs of at least 30 pages with at least three numbered chapter headings, at most 800,000 extracted characters and at least 300 characters on 90% of pages. The text path excludes illustrations. Explicit image, chart and diagram questions keep the original upload path. The private browser guide remains local.
+
+On the 370-page novel, one live Flash-Lite response produced eight proposed claims. None passed the original citation checks. A second request with revised instructions hit the provider quota. Offline replay recovered six original quotations on pages 1, 8, 66, 117, 181 and 260–261. This includes the corrected location of a passage originally attributed to page 139. These are excerpts, not verified paraphrases. The revised instructions remain untested live.
+
+The local reading guide now reserves its final position for the final readable chapter when eight selections are available. The fixture ends its guide in chapter LXI on page 368. Each of the eight selections matched the PDF independently. The browser check also covers the middle events on pages 185 and 197. The fixture informed development, so these checks cannot establish accuracy on other books.

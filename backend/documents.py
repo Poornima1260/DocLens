@@ -42,6 +42,26 @@ def analyze(data,ledger,credential,transport=None):
                 'required':['page','text','quote','visual'],
                 'properties':{k:{'type':v} for k,v in
                     dict(page='INTEGER',text='STRING',quote='STRING',visual='BOOLEAN').items()}}}}}
+    # For long text books, keep page boundaries and the complete reading order.
+    # Preserve the original file path for scans, short PDFs and visual requests.
+    book_text=(overview and len(pages)>=30 and sum(map(len,pages))<=800000
+               and sum(len(p)>=300 for p in pages)>=.9*len(pages)
+               and sum(bool(re.search(r'\bchapter\s+(?:\d+|[ivxlcdm]+)\b',p,re.I)) for p in pages)>=3
+               and not re.search(r'\b(?:chart|image|diagram|illustration|figure|table|graph)s?\b',q,re.I))
+    if book_text:
+        body['contents'][0]['parts']=[{'text':json.dumps(dict(question=q,pages=[
+            dict(page=i,text=p) for i,p in enumerate(pages,1)]),ensure_ascii=False)}]
+        body['systemInstruction']['parts'][0]['text']=PROMPT+"""
+Read the complete numbered book. Plan a chronological synopsis of eight central events.
+Use two points from the first third, four from the middle, and two from the last third.
+Show a key reversal and how the protagonist changes. End with the actual resolution on the final pages.
+Select each quote FIRST. Compress it by deleting incidental words. Do not introduce any new names,
+reasons or consequences. Never resolve pronouns from memory. Keep each text under 18 words.
+Each point must be a short standalone sentence supported by a single page. Use named subjects.
+Copy an exact continuous passage of 12 to 60 words on that page including the subject and action.
+Retain punctuation, unusual characters and underscores. Use only the page number in the JSON input.
+Do not turn a suspicion or intention into a fact. Never use prior knowledge. Set visual to false."""
+        body['generationConfig']['maxOutputTokens']=4600
     day=reserve(ledger,'gemini')
     with httpx.Client(trust_env=False,transport=transport,timeout=90) as client:
         resp=client.post('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',headers={'x-goog-api-key':key},json=body)
@@ -58,16 +78,7 @@ def analyze(data,ledger,credential,transport=None):
     if candidate['finishReason']!='STOP':raise ValueError()
     claims=parse_claims(candidate['content']['parts'])
     if overview:
-        verified={}
-        for c in claims[:8]:
-            if c.get('visual') is True:continue
-            pair=anchor(pages,c.get('page'),c.get('quote'),c.get('text'))
-            if not pair:continue
-            n,quote=pair
-            verified[n]=dict(page=n,text=c['text'],quote=quote,visual=False,stage=stage(n,len(pages)))
-        ordered=[verified[n] for n in sorted(verified)]
-        missing=[s for s in ('Opening','Middle','Closing') if not any(c['stage']==s for c in ordered)]
-        return dict(claims=ordered,rejected=len(claims)-len(ordered),missing=missing)
+        return review_overview(pages,claims,book_text)
     accepted=[]
     for c in claims[:8]:
         n,t=c['page'],c['text']
@@ -81,3 +92,37 @@ def analyze(data,ledger,credential,transport=None):
             if not supported(t,quote):continue
         accepted.append(dict(page=n,text=t,quote=quote,visual=visual))
     return dict(claims=accepted,rejected=len(claims)-len(accepted))
+
+
+def review_overview(pages,claims,book_text):
+    verified={}
+    for c in claims[:8]:
+        if c.get('visual') is True:continue
+        page,quote,text=c.get('page'),c.get('quote'),c.get('text')
+        pair=anchor(pages,page,quote,text)
+        excerpt=False
+        if book_text and not pair and isinstance(quote,str) and len(quote.split())>=10:
+            pair=anchor(pages,page,quote,quote)
+            excerpt=True
+        end=None
+        if not pair and excerpt and type(page) is int and 1<=page<len(pages):
+            # Verify a quotation that genuinely straddles the indicated page break.
+            boundary=len(pages[page-1])
+            joined=pages[page-1]+' '+pages[page]
+            start=joined.find(quote)
+            if 0<=start<boundary and start+len(quote)>boundary+1 and len(quote)<=600:
+                pair=(page,quote)
+                end=page+1
+        if not pair:continue
+        n,original=pair
+        if excerpt and n in verified:continue
+        item=dict(page=n,text=original if excerpt else text,quote=original,visual=False,stage=stage(n,len(pages)))
+        if excerpt:item['excerpt']=True
+        if end:item['endPage']=end
+        verified[n]=item
+    ordered=[verified[n] for n in sorted(verified)]
+    missing=[s for s in ('Opening','Middle','Closing') if not any(
+        c['stage']==s and not c.get('excerpt') for c in ordered)]
+    result=dict(claims=ordered,rejected=len(claims)-len(ordered),missing=missing)
+    if book_text:result['textPages']=len(pages)
+    return result

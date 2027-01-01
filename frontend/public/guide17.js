@@ -68,12 +68,19 @@ const Guide=(()=>{
    }
    if(!valid())return
    panel.replaceChildren()
-   add(panel,'b',data.claims.length?'Gemini draft · check the sources':'No supported answer returned. Check the local evidence.')
+   const onlyExcerpts=data.claims.length&&data.claims.every(c=>c.excerpt)
+   if(data.textPages)add(panel,'small','Text review · '+data.textPages+' pages · illustrations excluded')
+   add(panel,'b',onlyExcerpts?'Source excerpts only · no supported summary':data.claims.length?'Gemini draft · check the sources':'No supported answer returned. Check the local evidence.')
    if(q&&data.claims.length)s.prior=[...(s.prior||[]),q].slice(-2)
-   if(data.missing?.length)add(panel,'p','Partial summary. No verified text for '+data.missing.join(', ')+'.')
+   if(!onlyExcerpts&&data.missing?.length)add(panel,'p','Partial summary. No supported summary sentence for '+data.missing.join(', ')+'.')
    let stage=''
    for(const c of data.claims){
     if(c.stage&&stage!==c.stage){stage=c.stage;add(panel,'b',stage)}
+    if(c.excerpt){
+     add(panel,'blockquote',c.quote)
+     add(panel,'button','Original excerpt · page '+c.page+(c.endPage?'–'+c.endPage:''),()=>{view(c.page);$('source').scrollIntoView({block:'center'})})
+     continue
+    }
     add(panel,'p',c.text)
     const d=add(panel,'details','')
     add(d,'summary',(c.visual?'Visual estimate · verify':'Matching quotation')+' · page '+c.page)

@@ -162,7 +162,13 @@ const Study=(()=>{
    return Array.from({length:n},(_,i)=>items.slice(Math.floor(i*items.length/n),
     Math.floor((i+1)*items.length/n)).reduce((a,b)=>a.score>=b.score?a:b))
   }
-  const landmarks=new Set(overviewEvents(events))
+  const overview=overviewEvents(events)
+  // Reserve the last slot for the final readable chapter, even when it is short.
+  const ending=events.at(-1)?.section
+  if(ending&&overview.length===8&&overview.at(-1).section!==ending){
+   overview[7]=choose(events.filter(event=>event.section===ending),1)[0]
+  }
+  const landmarks=new Set(overview)
   // First reduce each chapter, then combine the chapter evidence in source order.
   const groups=chapters.map(()=>[])
   for(const event of events)if(event.section)groups[event.section-1].push(event)
