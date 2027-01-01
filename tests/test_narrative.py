@@ -128,3 +128,18 @@ class ChapterReview(unittest.TestCase):
                 Claim(id=8,text='The court reversed the ruling.',quote='The court reversed the ruling.')]
         result=chapter_summary(rows,claims)
         self.assertEqual([(r['id'],r['stage']) for r in result if not r.get('excerpt')],[(8,'Middle')])
+
+class ClauseEvidence(unittest.TestCase):
+    def test_exact_leading_clause_and_permission(self):
+        from backend.narrative import chapter_summary
+        from backend.server import Claim
+        fact='Maya completed the coastal survey'
+        line=fact+'; she retained the right to visit the island.'
+        def accepted(source,claim):
+            rows=['Section 1 — '+source,'Section 2 — Another event occurred today.',
+                  'Section 3 — The archive closed on Tuesday.']
+            cs=chapter_summary(rows,[Claim(id=1,text=claim,quote=fact)])
+            return [c['quote'] for c in cs if not c.get('excerpt')]
+        self.assertEqual(accepted(line,fact+'.'),[fact])
+        self.assertEqual(accepted(line,'Maya completed the coastal survey and visited the island.'),[])
+        self.assertEqual(accepted(fact+'; this was false and she had only the right to visit.',fact+'.'),[])

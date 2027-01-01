@@ -132,6 +132,12 @@ def chapter_summary(sources,claims):
             continue
         if '?' in source or '?' in c.text:
             continue
+        # Preserve an exact opening clause when access rights concern a separate action.
+        first,separator,rest=source.partition(';')
+        if (separator and canonical(first)==key==canonical(c.text).removesuffix('.')
+                and re.search(r'\b(?:right|permission|option|opportunity) (?:of|to)\b',rest,re.I)
+                and not re.search(r'\b(?:unless|if|except|incorrect|false|mistaken|untrue|not|denied|retracted)\b',rest,re.I)):
+            source=first
         checked.append(c.model_copy(update={'quote':source}))
     by_heading={heading:label for label,chapters in chapter_outline(sources).items() for heading in chapters}
     labels=[by_heading[s.partition(' — ')[0]] for s in sources]

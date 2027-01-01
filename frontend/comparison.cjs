@@ -11,6 +11,16 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const line=answer.split('\n').find(l=>l.includes('Different entries'))
  assert(line&&line.includes('720')&&line.includes('980')&&!answer.includes('320'),answer)
  assert(answer.includes('Comparison is incomplete'),answer)
+ const coverage=await p.evaluate(()=>{
+  const panel=document.createElement('div')
+  const hits=[1,2,3].map(section=>({section,page:section}))
+  const draft={id:1,stage:'Opening',text:'One finding',quote:'Original evidence'}
+  const last={...draft,id:3,stage:'Closing'}
+  const render=claims=>{GeminiReview.render(panel,claims,hits,()=>{},1);return panel.textContent}
+  return [render([draft,{...last,excerpt:true}]),render([draft,last])]
+ })
+ assert(coverage[0].includes('1 of 3')&&coverage[0].includes('Check the ending'))
+ assert(coverage[1].includes('2 of 3')&&!coverage[1].includes('Check the ending'))
  const web=await p.evaluate(()=>Remote.plain('<article><table><tr><td>East</td><td>42</td></tr></table><img alt="Northbound route"><script>bad()</script></article>'))
  assert(web.includes('East | 42')&&web.includes('Northbound route')&&!web.includes('bad()'),web)
  const table=await p.evaluate(()=>{

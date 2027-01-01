@@ -4,6 +4,13 @@ const GeminiReview=(()=>{
  const local='http://127.0.0.1:8744',site='https://doclens-lab-50757b.pages.dev'
  function render(panel,claims,hits,view,page){
   panel.textContent=claims.length?(claims.every(c=>c.excerpt)?'Only original excerpts available. No summary passed citation checks.':claims.some(c=>c.partial)?'Partial digest · Gaps filled with original passages':'Gemini draft · Check each source'):'No supported answer returned.'
+  const sections=[...new Set(hits.map(h=>h.section).filter(Boolean))]
+  if(sections.length){
+   const generated=claims.filter(c=>!c.excerpt&&hits[c.id-1]?.section)
+   const cited=new Set(generated.map(c=>hits[c.id-1].section))
+   add(panel,'small',generated.length+' draft statements cite '+cited.size+' of '+sections.length+' supplied sections. Original excerpts are excluded.')
+   if(!cited.has(sections.at(-1)))add(panel,'p','No draft statement cites the final supplied section. Check the ending in the chapter digest.')
+  }
   let stage=''
   for(const c of claims){
    if(c.stage&&stage!==c.stage){stage=c.stage;add(panel,'b',stage)}

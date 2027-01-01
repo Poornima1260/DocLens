@@ -42,3 +42,27 @@ The browser groups eligible sentences by detected heading, ranks within each cha
 * The 370-page public-domain fixture produced 61 chapters. Independent PDF extraction matched all 160 candidate sentences and eight guide excerpts to the indicated pages. Chapter 34 preserved the proposal on page 185 and chapter 36 the reassessment on page 197. This novel was used during tuning.
 * Three free Gemini trials used the same chapter pool. Numeric IDs were confused with list positions. Distinct source labels plus quotations improved alignment. In the last run a fear about Scotland on page 258 became a categorical statement. The final uncertainty guard rejected it in offline replay. No subsequent live call was made.
 * Replay retained generated statements on pages 4 and 348, with original evidence in the middle. A further guard removed the page 289 compression because it omitted what the hope concerned. The draft still misses central events and the ending. Retrieval coverage is not a whole-book comprehension score. The earlier full-PDF path was not re-evaluated.
+
+## Paired model evaluation on Pride and Prejudice
+
+Both models received the same 160 sentences covering 61 chapters of the 370-page fixture, with the same chronological summary question, chapter outline, medium reasoning setting and 5,200-token ceiling. These settings were confined to the evaluation. One attempt with Gemini 3.8 Flash failed at the provider and yielded no summary. Gemini 3.6 Flash served as the alternative. No full PDF was uploaded. One successful sample per model is insufficient to establish a general ranking.
+
+| Measure | Gemini 3.1 Flash-Lite | Gemini 3.6 Flash |
+| --- | --- | --- |
+| Approximate elapsed seconds | 3.4 | 32.9 |
+| Quotes located on cited pages | 8 of 8 | 8 of 8 |
+| Statements retained originally | 3 | 5 |
+| Statements retained on offline replay | 4 | 6 |
+| Pages retained after fix | 4, 67, 218, 369 | 4, 37, 117, 218, 348, 369 |
+
+### Independent source review
+
+I checked every quotation against the input and the PDF. Original fallback excerpts were excluded. Both drafts preserved Mr. Bennet's visit, Lydia's Brighton invitation and Miss Bingley's reaction to Darcy's marriage. The last fact was recovered on replay by allowing an exact opening clause when a separate clause discusses access rights. Permission still does not establish that a visit occurred.
+
+Flash-Lite also retained Denny's request to introduce Wickham. Its raw draft incorrectly attributed the first-person statement on page 286 to Darcy. The signature on page 287 identifies Edward Gardiner. The verifier excluded that claim. The draft mentioned Darcy's offer, but the isolated sentence did not identify the recipient or demonstrate the rejection.
+
+Flash retained Mrs. Bennet's arrival, the Lucases being asked for consent, and Bingley bringing Darcy to Longbourn. Its other details included a departure and a decision to travel, neither explaining Elizabeth's change in judgment. The extra retained statements improve breadth but do not make a coherent account.
+
+Against the eight preselected landmarks, both retained drafts only partially represent the opening and ending. Neither retained Darcy's assembly slight, Elizabeth's rejection, Darcy's explanatory letter, Lydia's flight, Mrs. Gardiner's explanation or the renewed proposal. An invitation to Brighton does not establish the later flight. Chapter coverage and quotation matches cannot substitute for plot coverage. Keep the current default pending a wider evaluation.
+
+The Pages reader now reports how many supplied sections are cited by generated statements and warns if the final supplied section is missing. Chrome verified the warning with and without fallback excerpts on preview and production. The Python verifier remains local.
