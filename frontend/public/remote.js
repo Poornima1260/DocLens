@@ -20,6 +20,8 @@ const Remote=(()=>{
   const root=t.content
   root.querySelectorAll('script,style,svg,math,template,noscript,link,iframe,object,form,nav,footer,header,aside,canvas,[hidden]').forEach(n=>n.remove())
   const main=root.querySelector('article,main')||root
+  main.querySelectorAll('img[alt]').forEach(img=>img.replaceWith(' [Image description: '+img.alt.slice(0,400)+'] '))
+  main.querySelectorAll('td,th').forEach(cell=>cell.after(' | '))
   main.querySelectorAll('p,h1,h2,h3,h4,li,tr,section,div,br').forEach(n=>n.after('\n'))
   if(children)for(const a of main.querySelectorAll('a[href]'))children.push(a.getAttribute('href'))
   return main.textContent

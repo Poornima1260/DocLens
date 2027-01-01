@@ -16,6 +16,10 @@ def supported(text,quote):
         if any(x in words(text) and y in words(quote) and x not in words(quote) for x,y in [(a,b),(b,a)]):return False
     uncertain=r'\b(?:might|possibly|perhaps|allegedly|reportedly|could|(?-i:may)(?=\s+[a-z]))\b'
     if re.search(uncertain,quote,re.I) and not re.search(uncertain,text,re.I):return False
+    # Access or permission alone does not establish that an action occurred.
+    if re.search(r"\b(?:right|permission|option|opportunity) (?:of|to)\b",quote,re.I):
+        if not re.search(r"\b(?:right|permission|option|opportunity)\b",text,re.I):
+            return False
     keys=words(text)-set('that this with from they their there about were have been which into when'.split())
     if keys and len(keys&words(quote))/len(keys)<.45:return False
     names=set(re.findall(r'\b[A-Z][a-z]{2,}\b',text))

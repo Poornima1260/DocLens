@@ -35,6 +35,13 @@ def analyze(data,ledger,credential,transport=None):
     overview=len(pages)>=12 and bool(re.search(r'\b(summary|summarize|summarise|overview|synopsis)\b',q,re.I)) and not re.search(r'\b(?:page|chapter|section)\s+\w+',q,re.I)
     key=credential()
     body={'systemInstruction':{'parts':[{'text':PROMPT+(GUIDANCE if overview else '')}]},'contents':[{'role':'user','parts':[{'inlineData':{'mimeType':mime,'data':data['file']}},{'text':q}]}],'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':2200}}
+    if overview:
+        body['generationConfig']['responseSchema']={
+            'type':'OBJECT','required':['claims'],'properties':{'claims':{
+                'type':'ARRAY','maxItems':8,'items':{'type':'OBJECT',
+                'required':['page','text','quote','visual'],
+                'properties':{k:{'type':v} for k,v in
+                    dict(page='INTEGER',text='STRING',quote='STRING',visual='BOOLEAN').items()}}}}}
     day=reserve(ledger,'gemini')
     with httpx.Client(trust_env=False,transport=transport,timeout=90) as client:
         resp=client.post('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',headers={'x-goog-api-key':key},json=body)

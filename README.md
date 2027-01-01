@@ -77,3 +77,17 @@ node --input-type=module -e "import worker from './doclens.mjs'; import http fro
 ```
 
 The Worker entry point is `doclens.mjs`. It requires no bindings or secrets. GitHub pushes do not automatically update the live Worker.
+
+## Optional local semantic search
+
+Run these commands in the same activated Python environment after the normal frontend build.
+
+    python -m pip install -r backend/requirements-semantic.txt
+    python -m backend.fetch_model
+    python -m backend.server
+
+The explicit download verifies the pinned all-MiniLM-L6-v2 model and tokenizer under ~/.doclens/minilm. Set DOCLENS_MINILM to reuse a verified local copy. Set DOCLENS_LEDGER to the existing SQLite path if sharing a request counter with another installation.
+
+The Windows reader combines keyword and English semantic results from up to 96 candidates per lookup, including evenly spaced passages. Each candidate contributes up to 600 characters and 254 wordpiece tokens. Only model weights stay cached. Search continues with keywords if the model is missing or times out. The static website uses browser search. Similarity suggests passages and cannot verify a claim.
+
+See [retrieval validation and limitations](docs/retrieval-validation.md).

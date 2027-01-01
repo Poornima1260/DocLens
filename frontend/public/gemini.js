@@ -3,7 +3,7 @@
 const GeminiReview=(()=>{
  const local='http://127.0.0.1:8744',site='https://doclens-lab-50757b.pages.dev'
  function render(panel,claims,hits,view,page){
-  panel.textContent=claims.length?(claims.some(c=>c.partial)?'Partial digest · Gaps filled with original passages':'Gemini draft · Check each source'):'No supported answer returned.'
+  panel.textContent=claims.length?(claims.every(c=>c.excerpt)?'Only original excerpts available. No summary passed citation checks.':claims.some(c=>c.partial)?'Partial digest · Gaps filled with original passages':'Gemini draft · Check each source'):'No supported answer returned.'
   let stage=''
   for(const c of claims){
    if(c.stage&&stage!==c.stage){stage=c.stage;add(panel,'b',stage)}

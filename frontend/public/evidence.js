@@ -18,17 +18,19 @@ const Evidence=(()=>{
  }
  function index(rows){
   const table=[]
+  const yearHeader=cols=>cols.length>=3&&/^(year|period|region|category|product|metric|country|department|item)$/i.test(cols[0].text.trim())
+   &&cols.slice(1).every(c=>/^(?:19|20)\d\d$/.test(c.text.trim()))
   const ordered=rows.filter(h=>h.cells?.length).sort((a,b)=>a.page-b.page||a.y-b.y)
   for(let k=0;k<ordered.length;k++){
    const line=ordered[k],cols=line.cells
-   if(cols.length<2||cols.length>32||!cols.slice(1).some(c=>num(c.text)))continue
+   if(yearHeader(cols)||cols.length<2||cols.length>32||!cols.slice(1).some(c=>num(c.text)))continue
    let headers=[],previous=line,parent=null
    for(let i=k-1;i>=0&&i>=k-40;i--){
     const above=ordered[i]
     if(above.page!==line.page||previous.y-above.y>.105)break
     previous=above
     if(above.cells.length<2)break
-    if(above.cells.slice(1).some(c=>num(c.text)))continue
+    if(!yearHeader(above.cells)&&above.cells.slice(1).some(c=>num(c.text)))continue
     headers=above.cells
     parent=ordered[i-1]
     break

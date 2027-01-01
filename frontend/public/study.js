@@ -52,12 +52,34 @@ const Study=(()=>{
    return d.pdf.getPage(n-d.start+1)
   }}
  }
+ const concepts=t=>terms(t.toLowerCase()
+  .replace(/\b(written by|wrote|authored by|authors?)\b/g,'author')
+  .replace(/\b(expir(?:y|es|ation)|valid until|ends on)\b/g,'expiry')
+  .replace(/\b(costs?|price|fee|charge)\b/g,'price')
+  .replace(/\b(due date|deadline|due by)\b/g,'deadline'))
+ async function hybrid(rows,q,limit){
+  const lexical=rank(rows,q,limit)
+  if(location.origin!=='http://127.0.0.1:8744'||!rows.length)return lexical
+  const candidates=new Set(lexical)
+  const n=Math.min(96,rows.length)
+  for(let i=0;i<n;i++)candidates.add(rows[Math.round(i*(rows.length-1)/Math.max(1,n-1))])
+  const pool=[...candidates].filter(r=>r.text.trim()).slice(0,96)
+  try{
+   const response=await fetch('/rank',{method:'POST',headers:{'Content-Type':'application/json','X-DocLens':'reader'},
+    body:JSON.stringify({question:q.slice(0,600),rows:pool.map(r=>r.text.slice(0,600))}),signal:AbortSignal.timeout(6000)})
+   if(!response.ok)return lexical
+   const semantic=(await response.json()).indices.map(i=>pool[i])
+   const scores=new Map()
+   for(const list of [lexical,semantic])list.forEach((r,i)=>scores.set(r,(scores.get(r)||0)+1/(5+i)))
+   return [...scores.keys()].sort((a,b)=>scores.get(b)-scores.get(a)).slice(0,limit)
+  }catch{return lexical}
+ }
  function rank(rows,q,limit=6){
-  const query=new Set(terms(q))
+  const query=new Set(concepts(q))
   if(!query.size)return []
   const matches=[],freq=new Map()
   for(const r of rows){
-   const t=terms(r.text),hits=[...new Set(t.filter(w=>query.has(w)))]
+   const t=concepts(r.text),hits=[...new Set(t.filter(w=>query.has(w)))]
    if(!hits.length)continue
    for(const w of hits)freq.set(w,(freq.get(w)||0)+1)
    matches.push({r,hits,n:t.length})
@@ -133,13 +155,23 @@ const Study=(()=>{
      prev.text+=' '+r.text
     }else passages.push({...r})
    }
+   // Trim incomplete tails only when a substantial whole sentence remains.
+   for(const passage of passages){
+    const complete=passage.text.match(/^(.{48,}[.!?][”"’·]?)(?:\s|$)/u)
+    if(complete)passage.text=complete[1]
+   }
    const count=Math.min(8,Math.floor(limit/picks.length),passages.length)
    const freq=new Map()
    for(const p of passages)for(const w of new Set(terms(p.text)))freq.set(w,(freq.get(w)||0)+1)
+   const scores=new Map()
    const score=p=>{
+    if(scores.has(p))return scores.get(p)
     const keys=[...new Set(terms(p.text))]
     const relevance=keys.reduce((a,k)=>a+Math.log(1+freq.get(k)),0)/Math.sqrt(1+keys.length)
-    return relevance+(/^[A-Z“"]/.test(p.text)?3:0)+(/[.!?][”"’]?$/.test(p.text)?4:0)
+    const change=/\b(refused|rejected|accepted|decided|revealed|discovered|confessed|married|resigned|concluded|resolved|consequently|therefore|proposed|declared)\b/i.test(p.text)
+    const value=relevance+(change?6:0)+(/^[A-Z“"]/.test(p.text)?3:0)+(/[.!?][”"’]?$/.test(p.text)?4:0)
+    scores.set(p,value)
+    return value
    }
    // Extract opening and closing evidence per section before selecting overview passages.
    const digest=[]
@@ -226,7 +258,7 @@ const Study=(()=>{
   }catch{if(live())note.textContent='On-device AI is unavailable for this request. Local evidence is shown below.'}
   finally{session?.destroy()}
  }
- function respond(s,q,mode,show,view,current){
+ async function respond(s,q,mode,show,view,current){
   const result=$('result'),seq=s.search
   result.replaceChildren();result.scrollTop=0;$('mark').hidden=true
   if(mode==='links'){
@@ -256,15 +288,19 @@ const Study=(()=>{
     add(result,'b',longest.join(', ')+(longest.length>1?' tie for':' has')+' the '+(horizontal?'longest':'tallest')+' bar.')
     add(result,'p',shortest.join(', ')+' measures about '+Math.round(100*size(bottom)/size(top))+'% of the maximum bar length. Check the axis before comparing values.')
    }
-   hits.push(...regions,...s.rows.filter(r=>r.page===s.page).slice(0,8))
+   const labels=s.rows.filter(r=>r.page===s.page)
+   const focused=rank(labels,q,8)
+   hits.push(...regions,...[...new Set([...focused,...labels])].slice(0,8))
+   if(!labels.length)add(result,'small','No readable labels yet. Use Read scan before interpreting values or diagram connections.')
   }else if(summary||compare){
    for(const d of s.docs){
     const rows=s.rows.filter(r=>r.page>=d.start&&r.page<=d.end)
     const limit=Math.floor(24/s.docs.length)
     const topic=q.replace(/\b(compare|find|any|differences?|conflicts?|contradictions?|documents?|these|between|files?)\b/gi,' ')
-    const selected=summary?book(rows,q,limit):!terms(topic).length?overview(rows):rank(rows,topic,5)
-    const named=compare?terms(topic).filter(w=>!['across','budget','both','changed','different','amounts','revised','amendments','original','plan','lists','two'].includes(w)):[]
-    const relevant=named.length?selected.filter(h=>named.some(w=>words(h.text).includes(w))):selected
+    const selected=summary?book(rows,q,limit):!terms(topic).length?overview(rows):await hybrid(rows,topic,5)
+    if(!current()||seq!==s.search)return
+    const named=compare?concepts(topic).filter(w=>!['across','budget','both','changed','different','amounts','revised','amendments','original','plan','lists','two'].includes(w)):[]
+    const relevant=named.length?selected.filter(h=>named.some(w=>concepts(h.text).includes(w))):selected
     hits.push(...relevant.slice(0,limit).map(h=>s.docs.length===1?h:{...h,sourceLabel:'File '+String.fromCharCode(65+s.docs.indexOf(d))+', page '+(h.page-d.start+1)}))
     if(selected.coverage&&selected.length)add(result,'small',selected.coverage)
     if(selected.chapters?.length>1){
@@ -280,8 +316,8 @@ const Study=(()=>{
      }
      if(s.docs.length===1){
       const all=selected.chapters.flatMap(c=>c.digest)
-      synthesis=all.length<=160?all:selected.chapters.map(c=>c.digest[0])
-      if(synthesis.length>160)synthesis=hits
+      // Spread the source budget across the book, preserving first and last passages.
+      synthesis=all.length<=160?all:Array.from({length:160},(_,i)=>all[Math.round(i*(all.length-1)/159)])
       add(result,'small','Gemini review uses '+synthesis.length+' passages from '+new Set(synthesis.map(h=>h.text.split(' — ')[0])).size+' sections.')
      }
     }
@@ -289,7 +325,8 @@ const Study=(()=>{
    }
   }else{
    const follow=s.chat.length&&/\b(they|it|their|this|those|that|its|them)\b|^(and|what about|how about)\b/i.test(q)
-   const ranked=rank(s.rows,q+' '+(follow?s.chat.at(-1).question:''),24)
+   const ranked=await hybrid(s.rows,q+' '+(follow?s.chat.at(-1).question:''),24)
+   if(!current()||seq!==s.search)return
    if(/^(why|what caused)\b/i.test(q)){
     // Keep only statements that give an explicit reason for a matching subject.
     const cause=/\b(because|due to|caused|reason|result of|owing to|since|therefore|led to|prompted)\b/i
@@ -331,6 +368,10 @@ const Study=(()=>{
   if(summary&&/\bchapter\s+\w+/i.test(q)&&!/chapter by chapter/i.test(q)){
    s.chapter=true
    $('memory').hidden=false;$('context').textContent='Chapter follow-up · Try “What about 3?”'
+  }
+  if(compare){
+   const missing=s.docs.filter(d=>!hits.some(h=>fileAt(s,h.page)===d))
+   if(missing.length)add(result,'small','No matching evidence in '+missing.map(d=>d.name).join(', ')+'. Comparison is incomplete.')
   }
   if(summary)add(result,'b',hits.length+' selected passage'+(hits.length===1?'':'s'))
   const offer=globalThis.offerGemini||(typeof GeminiReview!=='undefined'&&GeminiReview.offer)
