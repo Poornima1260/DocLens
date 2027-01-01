@@ -138,7 +138,9 @@ const Study=(()=>{
      Math.min(3,(text.match(/\b[A-Z][a-z]{2,}\b/g)||[]).length)+Number(/\d/.test(text))-
      Number(/^(?:He|She|It|They|This|That)\b/.test(text))*2
     const names=[...new Set(text.slice(1).match(/\b[A-Z][a-z]{2,}\b/g)||[])]
-    events.push({text,page:block.page,score,names})
+    // Prefer changes in understanding and decisions over routine actions.
+    const pivot=/\b(?:realized|realised|discovered|mistaken|misjudged|misunderstood|prejudiced|regretted|revealed|refused|confessed|rejected|offer of|admitted that|changed (?:her|his|their) mind|overturned|abandoned|rescinded|reversed|contradicted|exposed|withdrawn|escaped|eloped|ran away|consequences)\b/i.test(text)
+    events.push({text,page:block.page,score:score+(pivot?8:0),names})
    }
   }
   // Recurring subjects help distinguish central events from incidental dialogue.
@@ -148,13 +150,22 @@ const Study=(()=>{
    event.score+=event.names.map(name=>Math.log(frequency.get(name))).sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b,0)
    if(event.text.length>240)event.score-=2
   }
-  function choose(limit){
-   const n=Math.min(limit,events.length)
-  return Array.from({length:n},(_,i)=>events.slice(Math.floor(i*events.length/n),
-   Math.floor((i+1)*events.length/n)).reduce((a,b)=>a.score>=b.score?a:b))
+  function choose(items,limit){
+   const n=Math.min(limit,items.length)
+   return Array.from({length:n},(_,i)=>items.slice(Math.floor(i*items.length/n),
+    Math.floor((i+1)*items.length/n)).reduce((a,b)=>a.score>=b.score?a:b))
   }
-  pool.push(...choose(160).map(({page,text})=>({page,text,origin:'Sentence'})))
-  return choose(8)
+  pool.push(...choose(events,160).map(({page,text})=>({page,text,origin:'Sentence'})))
+  if(events.length<=8)return events
+  // Use physical pages rather than sentence density for the visible guide.
+  const start=events[0].page,length=events.at(-1).page-start+1
+  const parts=[[],[],[]]
+  for(const event of events)parts[Math.floor(3*(event.page-start)/length)].push(event)
+  if(parts.some((part,i)=>part.length<[2,4,2][i]))return choose(events,8)
+  const first=parts[0],last=parts[2]
+  const lead=Math.ceil(first.length/6),end=Math.floor(last.length*5/6)
+  return [...choose(first.slice(0,lead),1),...choose(first.slice(lead),1),
+   ...choose(parts[1],4),...choose(last.slice(0,end),1),...choose(last.slice(end),1)]
  }
  // Keep chapter boundaries and page coordinates. Skip repeated page furniture.
  function book(rows,question,limit){
@@ -360,7 +371,11 @@ const Study=(()=>{
       if(synthesis)add(result,'small','Gemini review can use '+synthesis.length+' sentences across '+new Set(synthesis.map(r=>r.page)).size+' pages.')
       add(box,'summary',d.name+' · Reading guide')
       add(box,'small','Selected sentences in document order. These excerpts can omit events and context.')
+      let previousStage=''
       for(const event of guide){
+       const stage=['Opening','Middle','Closing'][Math.floor(3*(event.page-d.start)/(d.end-d.start+1))]
+       if(d.end-d.start>=5&&previousStage!==stage)add(box,'b',stage)
+       previousStage=stage
        add(box,'p',event.text)
        add(box,'button',ref(s,event.page),()=>{view(event.page);$('source').scrollIntoView({block:'center'})})
       }

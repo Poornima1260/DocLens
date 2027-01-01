@@ -19,3 +19,15 @@ For long single documents, optional Windows Gemini review can use up to 160 sent
 Chrome detected 61 chapters in the 370-page fixture. Independent PyMuPDF extraction matched all eight guide selections and all 160 review inputs on their cited pages. A separate synthetic transport record retained the negative decision and subsequent alternative in order.
 
 The first live sentence-pool review yielded no accepted claims. With sentence IDs, three claims passed and were checked against pages 4, 10 and 348. Mr. Bennet visited Mr. Bingley early, Mrs. Bennet saw admiration for her eldest daughter, and Bingley suggested a group walk. No middle claim survived. This is a partial result with poor plot coverage. Matching quotations alone cannot establish comprehension. These tests used two free Gemini calls, without a new full-PDF upload.
+
+## Middle-event validation
+
+The browser now reserves four of eight positions for the middle third when enough sentences are available. Opening and closing each receive two. The sectioned Gemini prompt uses thirds of the supplied sentence list, which can differ from physical page thirds. Both the Cloudflare preview and production reader passed Chrome checks for the novel and a separate nine-page synthetic bridge journal. The latter retained both the discovery of a fracture and the decision reversal.
+
+All eight displayed selections and 160 review inputs matched the corresponding PDF pages using independent PyMuPDF extraction. The reader detected all 61 chapters. The displayed selections on pages 185 and 197 identify the offer and the change in judgment. Neither excerpt alone explains the rejection or the letter. This book guided tuning and is not a blind benchmark.
+
+### Reference narrative for the middle, checked separately from Gemini
+
+Elizabeth rejects Darcy's proposal and tells him how strongly she has opposed marrying him (page 185). He gives her a letter (186). As she examines his account and reconsiders Wickham, her confidence in her own judgment gives way to shame (191–197). By their later conversation Darcy still wants to marry her, but explicitly asks whether her feelings have changed (349). The final chapter identifies her as Mrs. Darcy (367). Page numbers refer only to the local 370-page edition.
+
+Two free Gemini calls tested the revised inputs. The first retained only opening statements. The grouped run also produced no supported middle paraphrase. Two initially accepted opening claims lost a prediction qualifier and a condition. Offline replay rejected both after the fix. The reader labels missing-stage evidence as excerpts. The final qualifier checks have not been retested live. A reliable generated whole-book narrative remains unverified.

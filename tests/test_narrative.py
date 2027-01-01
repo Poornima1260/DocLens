@@ -76,3 +76,23 @@ class Narrative(unittest.TestCase):
         self.assertEqual(result['claims'][0]['page'],30)
         self.assertEqual(result['missing'],['Opening','Middle'])
         self.assertEqual(result['rejected'],1)
+
+class MiddleEvidence(unittest.TestCase):
+    def test_condition_and_speaker_qualification(self):
+        for prefix in ('If the pier opens, ', 'I dare say ', 'I suspect '):
+            claim='Mira will visit the station.'
+            source=prefix+claim
+            self.assertIsNone(anchor([source],1,source,claim))
+            self.assertIsNone(anchor([source],1,claim,claim))
+            self.assertEqual(anchor([source],1,source,source),(1,source))
+
+    def test_middle_omission_uses_only_originals(self):
+        rows=[f'The log recorded observation {i}.' for i in range(30)]
+        rows[12]='The crew discovered a fracture in the bridge.'
+        rows[16]='The board reversed its decision to reopen the bridge.'
+        claims=[Claim(id=i,text=rows[i-1],quote=rows[i-1]) for i in [1,30]]
+        result=narrative(rows,claims,retain_sources=True)
+        middle=[r for r in result if r['stage']=='Middle']
+        self.assertTrue({13,17}.issubset(r['id'] for r in middle))
+        self.assertTrue(all(r['partial'] for r in result))
+        self.assertTrue(all(r['excerpt'] and r['quote']==rows[r['id']-1] for r in middle))

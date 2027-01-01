@@ -38,6 +38,10 @@ def anchor(sources,n,quote,text):
     if original[0].isdigit() and re.search(r'(?:[+−-]|\d[.,])$',left):return
     if original[-1].isdigit() and re.match(r'(?:[.,]\d|\s*%)',right):return
     if not supported(text,original):return
+    # Preserve conditions and speaker uncertainty even when a quote starts mid-sentence.
+    context=re.split(r'[!?]|(?<!Mr)(?<!Mrs)\.(?=\s+[A-Z])',left)[-1]+original
+    for qualifier in (r'\bif\b',r'\bunless\b',r'\b(?:I dare say|I suppose|I suspect|I imagine)\b'):
+        if re.search(qualifier,context,re.I) and not re.search(qualifier,text,re.I):return
     if re.search(r'\b(?:might|(?-i:may)|could|possibly|perhaps|allegedly|reportedly)(?:\s+(?:have|be|been|actually|already))?\s*$',left,re.I):return
     # Reject a clipped negation, including intervening adverbs.
     if re.search(r"\b(?:not|never|without|no|cannot|[\w]+n['’]t)(?:\s+[\w-]+){0,3}\s*$",left,re.I):return
@@ -46,7 +50,7 @@ def anchor(sources,n,quote,text):
     if len(set(names))>=2 and original.index(names[0])>original.index(names[-1]):return
     return n,original
 
-def narrative(sources,claims):
+def narrative(sources,claims,*,retain_sources=False):
     total=len(sources)
     results={}
     # A heading added by the browser is metadata, not evidence on the cited page.
@@ -59,6 +63,26 @@ def narrative(sources,claims):
     ordered=[results[i] for i in sorted(results)]
     if len({c['stage'] for c in ordered})==3:
         return ordered
+    # Fill missing stages with originals only. Never display a rejected paraphrase.
+    if retain_sources:
+        for label in ('Opening','Middle','Closing'):
+            if any(r['stage']==label for r in ordered):
+                continue
+            ids=[i for i in range(1,total+1) if stage(i,total)==label]
+            if not ids:
+                continue
+            chosen=[c.id for c in claims if c.id in ids]
+            if label=='Middle':
+                # Reserve room for a turning point even if the model skipped it.
+                cues=r'\b(?:refused|refusal|offer of|realised|realized|prejudiced|rejected|discovered|reversed|rescinded|revealed|abandoned|overturned|changed|decided)\b'
+                pivots=[i for i in ids if re.search(cues,sources[i-1],re.I)]
+                before=[i for i in pivots if i<=total/2]
+                after=[i for i in pivots if i>total/2]
+                chosen=before[-1:]+after[:1]+chosen
+            choices=list(dict.fromkeys(chosen+[ids[0],ids[-1]]))[:4 if label=='Middle' else 2]
+            for n in choices:
+                results[n]=dict(id=n,text='Original excerpt',quote=sources[n-1],stage=label,excerpt=True)
+        return [dict(results[i],partial=True) for i in sorted(results)]
     # Keep only supported sentences as partial findings alongside original evidence.
     for i in range(8):
         n=1+round(i*(total-1)/7)
