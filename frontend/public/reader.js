@@ -250,7 +250,7 @@ const Reader=(()=>{
   if(signature&&/\b(verify|genuine|forged|authentic|authenticity|forgery|real|fake|valid|identify)\b/.test(q)){
    r.textContent='DocLens cannot verify identity or signature authenticity. Search for “signature” to inspect the field.';$('mark').hidden=true;return
   }
-  if(/\b(total|amount|balance|cost)\b/.test(q)&&!/\b(subtotal|tax)\b/.test(q))re=/\b(total(?: due)?|amount due|balance due|grand total)\b/i
+  if(/\b(total|amount|balance)\b/.test(q)&&!/\b(subtotal|tax)\b/.test(q))re=/\b(total(?: due)?|amount due|balance due|grand total)\b/i
   if(/\b(due date|when.*due|deadline)\b/.test(q))re=/due date|deadline|payable by|payment due/i
   if(/\b(publisher|published)\b/.test(q))re=/publisher|published/i
   if(/\b(email|telephone|phone|address|salary|birth)\b/.test(q))re=/email|telephone|phone|address|salary|birth|@/i
@@ -273,12 +273,18 @@ const Reader=(()=>{
   if(/\b(approver|approved)\b/.test(q)&&/\b(role|designation|position)\b/.test(q))re=/\b(role|designation|position)\b/i
   // Use specific field and table matches even when optional generation is enabled.
   const contextual=!mode&&!signature&&!author&&!title&&Evidence.lookup(s,q)
-  if(!mode&&!contextual&&!re&&($('localAI').checked||globalThis.offerGemini||/^(what|when|where|which|who|how)\b/.test(q)&&!signature&&!title&&!author&&parts.length>2))mode='reason'
+  if(!mode&&!contextual&&!re&&($('localAI').checked||globalThis.offerGemini||/^(what|when|where|which|who|how)\b/.test(q)&&!signature&&!title&&!author&&parts.length>0))mode='reason'
   if(mode){
    remember(s,null)
    const prompts={summary:'Summarize the main ideas, findings and conclusions across these sources.',vision:'Explain visible elements, branch labels, intermediate steps and return loops. Flag uncertain edges. Do not identify any writer.',compare:'Compare the documents.'}
    const prompt=explicit&&mode!=='compare'?prompts[mode]:question||prompts[mode]
    return Study.respond(s,prompt||'',mode,evidenceHit,view,()=>s===state)
+  }
+  const review=hits=>{
+   if(!s.publicFile&&!signature&&hits.length&&question){
+    const offer=globalThis.offerGemini||GeminiReview.offer
+    offer(s,question,hits.slice(0,8),false,()=>state===s&&s.search===seq,view)
+   }
   }
   if(contextual){
    r.replaceChildren();$('mark').hidden=true
@@ -288,6 +294,7 @@ const Reader=(()=>{
    }
    for(const text of contextual.summary)add(r,'p',text)
    for(const hit of contextual.hits)evidenceHit(hit)
+   review(contextual.hits)
    remember(s,contextual.focus)
    view(contextual.hits[0].page,contextual.hits[0])
    $('stats').textContent=++s.count+' searches · '+contextual.hits.length+' matches'
@@ -315,16 +322,20 @@ const Reader=(()=>{
   if(!matches.length&&meta){
    add(r,'small','PDF METADATA · UNVERIFIED');add(r,'b',String(meta).slice(0,300))
   }else if(!matches.length){
+   if(!signature&&q&&s.rows.length)return Study.respond(s,question,'reason',evidenceHit,view,()=>s===state)
    r.textContent='No matching evidence found. Try a phrase from the PDF or use Read scan on the relevant page.'
   }else{
+   const direct=[]
    for(const {h,i} of matches.slice(0,5)){
     const next=s.rows[i+1]
     const attach=next&&next.page===h.page&&next.y-h.y<.07&&/^(author|by|written by|prepared by|approved by|signature|title|designation|role|published|edition|subject|decision|invoice number|bill to|client|due date|total due)\s*:?$/i.test(h.text)
     const box=attach?{...h,x:Math.min(h.x,next.x),w:Math.max(h.x+h.w,next.x+next.w)-Math.min(h.x,next.x),h:next.y+next.h-h.y}:h
     const text=h.text+(attach?' '+next.text:'')
+    direct.push({...box,text})
     evidenceHit({...box,text})
     if(i===matches[0].i){view(h.page,box);if(matches.length===1)remember(s,Evidence.subject({...h,text}))}
    }
+   review(direct)
   }
   $('stats').textContent=++s.count+' searches · '+(performance.now()-started).toFixed(1)+' ms'
  }

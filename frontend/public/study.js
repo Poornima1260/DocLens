@@ -57,22 +57,69 @@ const Study=(()=>{
   .replace(/\b(expir(?:y|es|ation)|valid until|ends on)\b/g,'expiry')
   .replace(/\b(costs?|price|fee|charge)\b/g,'price')
   .replace(/\b(due date|deadline|due by)\b/g,'deadline'))
- async function hybrid(rows,q,limit){
-  const lexical=rank(rows,q,limit)
-  if(location.origin!=='http://127.0.0.1:8744'||!rows.length)return lexical
-  const candidates=new Set(lexical)
-  const n=Math.min(96,rows.length)
-  for(let i=0;i<n;i++)candidates.add(rows[Math.round(i*(rows.length-1)/Math.max(1,n-1))])
-  const pool=[...candidates].filter(r=>r.text.trim()).slice(0,96)
+ // Match the 380-character source preview. Never merge files, pages or columns.
+ function passages(rows){
+  const chunks=[]
+  for(const r of rows){
+   let text=r.text.trim()
+   if(!text)continue
+   const prev=chunks.at(-1)
+   const gap=prev?r.y-prev.y-prev.h:0
+   if(prev&&prev.page===r.page&&prev.origin===r.origin&&Math.abs(prev.x-r.x)<.055&&
+      gap>=-.012&&gap<.035&&prev.text.length+text.length<380&&
+      (prev.cells?.length||0)<=1&&(r.cells?.length||0)<=1){
+    prev.text+=' '+text
+    prev.w=Math.max(prev.w,r.x+r.w-prev.x)
+    prev.h=Math.max(prev.h,r.y+r.h-prev.y)
+    continue
+   }
+   while(text.length>380){
+    const stop=text.lastIndexOf(' ',380)
+    const n=stop>250?stop:380
+    chunks.push({...r,text:text.slice(0,n)})
+    text=text.slice(n-48).trim()
+   }
+   chunks.push({...r,text})
+  }
+  return chunks
+ }
+ async function embed(rows){
+  const response=await fetch('/embed',{method:'POST',headers:{'Content-Type':'application/json','X-DocLens':'reader'},
+   body:JSON.stringify({rows}),signal:AbortSignal.timeout(30000)})
+  if(!response.ok)throw Error('Encoder unavailable')
+  const data=new Float32Array(await response.arrayBuffer())
+  if(data.length!==rows.length*384)throw Error('Invalid embedding batch')
+  return rows.map((_,i)=>data.subarray(i*384,(i+1)*384))
+ }
+ async function hybrid(s,rows,q,limit,live){
+  const pool=passages(rows),lexical=rank(pool,q,limit)
+  if(location.origin!=='http://127.0.0.1:8744'||!pool.length)return lexical
+  const cache=s.embeddings??=new Map()
+  const pending=[...new Set(pool.map(r=>r.text))].filter(t=>!cache.has(t))
   try{
-   const response=await fetch('/rank',{method:'POST',headers:{'Content-Type':'application/json','X-DocLens':'reader'},
-    body:JSON.stringify({question:q.slice(0,600),rows:pool.map(r=>r.text.slice(0,600))}),signal:AbortSignal.timeout(6000)})
-   if(!response.ok)return lexical
-   const semantic=(await response.json()).indices.map(i=>pool[i])
+   for(let i=0;i<pending.length;i+=96){
+    if(!live())return []
+    $('stats').textContent='Indexing locally · '+i+' / '+pending.length+' passages'
+    const batch=pending.slice(i,i+96),vectors=await embed(batch)
+    if(!live())return []
+    batch.forEach((t,j)=>cache.set(t,vectors[j]))
+   }
+   const [query]=await embed([q.slice(0,600)])
+   if(!live())return []
+   const semantic=pool.map(r=>{
+    const v=cache.get(r.text)
+    let score=0
+    for(let i=0;i<v.length;i++)score+=query[i]*v[i]
+    return {r,score}
+   }).filter(m=>m.score>=.32).sort((a,b)=>b.score-a.score).slice(0,limit).map(m=>m.r)
    const scores=new Map()
    for(const list of [lexical,semantic])list.forEach((r,i)=>scores.set(r,(scores.get(r)||0)+1/(5+i)))
+   $('stats').textContent=pool.length+' passages searched'
    return [...scores.keys()].sort((a,b)=>scores.get(b)-scores.get(a)).slice(0,limit)
-  }catch{return lexical}
+  }catch{
+   if(live())add($('result'),'small','Local semantic search unavailable. Showing keyword matches.')
+   return lexical
+  }
  }
  function rank(rows,q,limit=6){
   const query=new Set(concepts(q))
@@ -392,7 +439,7 @@ const Study=(()=>{
     const rows=s.rows.filter(r=>r.page>=d.start&&r.page<=d.end)
     const limit=Math.floor(24/s.docs.length)
     const topic=q.replace(/\b(compare|find|any|differences?|conflicts?|contradictions?|documents?|these|between|files?)\b/gi,' ')
-    const selected=summary?book(rows,q,limit):!terms(topic).length?overview(rows):await hybrid(rows,topic,5)
+    const selected=summary?book(rows,q,limit):!terms(topic).length?overview(rows):await hybrid(s,rows,topic,5,()=>current()&&seq===s.search)
     if(!current()||seq!==s.search)return
     const named=compare?concepts(topic).filter(w=>!['across','budget','both','changed','different','amounts','revised','amendments','original','plan','lists','two'].includes(w)):[]
     const relevant=named.length?selected.filter(h=>named.some(w=>concepts(h.text).includes(w))):selected
@@ -452,7 +499,7 @@ const Study=(()=>{
    }
   }else{
    const follow=s.chat.length&&/\b(they|it|their|this|those|that|its|them)\b|^(and|what about|how about)\b/i.test(q)
-   const ranked=await hybrid(s.rows,q+' '+(follow?s.chat.at(-1).question:''),24)
+   const ranked=await hybrid(s,s.rows,q+' '+(follow?s.chat.at(-1).question:''),24,()=>current()&&seq===s.search)
    if(!current()||seq!==s.search)return
    if(/^(why|what caused)\b/i.test(q)){
     // Keep only statements that give an explicit reason for a matching subject.

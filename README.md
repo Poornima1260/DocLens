@@ -88,6 +88,10 @@ Run these commands in the same activated Python environment after the normal fro
 
 The explicit download verifies the pinned all-MiniLM-L6-v2 model and tokenizer under ~/.doclens/minilm. Set DOCLENS_MINILM to reuse a verified local copy. Set DOCLENS_LEDGER to the existing SQLite path if sharing a request counter with another installation.
 
-The Windows reader combines keyword and English semantic results from up to 96 candidates per lookup, including evenly spaced passages. Each candidate contributes up to 600 characters and 254 wordpiece tokens. Only model weights stay cached. Search continues with keywords if the model is missing or times out. The static website uses browser search. Similarity suggests passages and cannot verify a claim.
+For ordinary questions, the Windows reader searches all readable passages with MiniLM and keyword ranking. Page-local chunks are at most 380 characters. The reader indexes batches of up to 96 distinct passages and caches vectors in the open browser session. The first search on large files takes longer. Closing the files releases the session. If the model is unavailable, search falls back to keywords. The static website performs browser retrieval and can open the Windows connection for optional review.
+
+Open privately in the Windows reader, ask a question and inspect the sources. Choose Review for Gemini to preview the evidence before sharing. Ordinary text questions send at most eight retrieved sources after confirmation. Full-file Gemini mode and book overviews are separate. Use public or synthetic material for Gemini.
+
+To exercise PDF retrieval, OCR, HTML import and mocked generation, stop any server using port 8744 and run `python -B -m frontend.test_rag` with the local model installed. Set DOCLENS_LIVE_LINK=1 to also import the public CPython README.
 
 See [retrieval validation and limitations](docs/retrieval-validation.md).

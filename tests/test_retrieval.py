@@ -33,3 +33,20 @@ class Retrieval(unittest.TestCase):
             res = self.client.post('/rank', headers=self.headers, json=dict(question=q, rows=rows))
             self.assertEqual(res.json['indices'][0], index, res.json)
             self.assertIn('no-store', res.headers['Cache-Control'])
+
+    def test_embedding_boundaries(self):
+        for batch in [[],[' '],['x']*97,['x'*601]]:
+            response=self.client.post('/embed',headers=self.headers,json={'rows':batch})
+            self.assertEqual(response.status_code,400)
+        self.assertEqual(self.client.post('/embed',headers={'Host':HOST},json={'rows':['test']}).status_code,403)
+
+    @unittest.skipUnless(os.getenv('DOCLENS_MINILM'), 'Optional local weights')
+    def test_dense_passage_tail(self):
+        import numpy as np
+        rows=['a '*260+'train arrives at noon','a '*260+'meeting canceled']
+        res=self.client.post('/embed',headers=self.headers,json={'rows':rows})
+        self.assertEqual(res.status_code,200)
+        self.assertIn('no-store',res.headers['Cache-Control'])
+        vectors=np.frombuffer(res.data,dtype='<f4').reshape(2,384)
+        self.assertTrue(np.allclose(np.linalg.norm(vectors,axis=1),1))
+        self.assertFalse(np.allclose(vectors[0],vectors[1]))

@@ -55,9 +55,19 @@ class Encoder:
 def encoder():
     return Encoder()
 
+def embed(rows):
+    """Pool every token window, including the end of dense OCR rows."""
+    model=encoder()
+    windows=[list(model.windows(text)) for text in rows]
+    tokens=[window for row in windows for window in row]
+    vectors=np.vstack([model.encode(tokens[i:i+12]) for i in range(0,len(tokens),12)])
+    offsets=np.cumsum([0]+[len(row) for row in windows[:-1]])
+    pooled=np.add.reduceat(vectors,offsets,axis=0)
+    pooled/=np.maximum(np.linalg.norm(pooled,axis=1,keepdims=True),1e-9)
+    return pooled
+
+
 def rank(question, rows):
-    model = encoder()
-    tokens = [next(model.windows(t)) for t in [question, *rows]]
-    vectors = np.vstack([model.encode(tokens[i:i+12]) for i in range(0,len(tokens),12)])
-    scores = vectors[1:] @ vectors[0]
+    vectors=embed([question,*rows])
+    scores=vectors[1:] @ vectors[0]
     return [int(i) for i in np.argsort(-scores)[:12] if scores[i] >= .32]

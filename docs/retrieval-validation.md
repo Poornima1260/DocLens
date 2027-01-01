@@ -74,3 +74,13 @@ The Windows reader can send page-numbered text in the existing consented full-fi
 On the 370-page novel, one live Flash-Lite response produced eight proposed claims. None passed the original citation checks. A second request with revised instructions hit the provider quota. Offline replay recovered six original quotations on pages 1, 8, 66, 117, 181 and 260–261. This includes the corrected location of a passage originally attributed to page 139. These are excerpts, not verified paraphrases. The revised instructions remain untested live.
 
 The local reading guide now reserves its final position for the final readable chapter when eight selections are available. The fixture ends its guide in chapter LXI on page 368. Each of the eight selections matched the PDF independently. The browser check also covers the middle events on pages 185 and 197. The fixture informed development, so these checks cannot establish accuracy on other books.
+
+## Full-passage retrieval
+
+Ordinary local questions now rank all readable passages. New fixtures were generated independently of the novel and checked against predetermined facts.
+
+* A 211-page PDF placed a departure time on page 104, outside the former 96-position sample. A paraphrased query retrieved the two adjacent lines together. The browser encoded batches of 96, 96 and 19 passages, then one query. The next question needed one new query vector. Only the matching passage went into the model request.
+* English OCR on a generated PNG recovered the museum price of 37 euros. An invoice-only rule had intercepted the cost question and was corrected.
+* A controlled HTTPS article supplied a pier closing time of 18:35. Text from an unrelated script was excluded. Importing the live public CPython README also located the documentation URL.
+* Two real free Flash-Lite calls used the synthetic railway question. The initial check returned no accepted answer. The revised prompt produced the correct time of 22:47 with an exact quote, but lexical validation rejected the paraphrase. The final browser test replayed that response together with a deliberately wrong time of 23:59. It displayed only the literal source sentence, clearly labeled. No additional live generation was used for the fallback.
+* Chrome checks passed on Cloudflare preview and production, including a reason split across two lines. The static site uses lexical search. MiniLM and consented Gemini generation require the Windows reader. No accuracy rate is implied for arbitrary documents or visual reasoning.
