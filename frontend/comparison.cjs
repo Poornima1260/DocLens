@@ -38,6 +38,18 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  const guide=await p.locator('.reading-guide p').allTextContents()
  assert(guide.includes(journal[152])&&guide.includes(journal[183]))
  assert.deepEqual(await p.locator('.reading-guide b').allTextContents(),['Opening','Middle','Closing'])
+ await p.reload()
+ const log=['The council approved a temporary rail crossing.',
+  'The inspector discovered a crack in the western rail.',
+  'The council did not permit trains to use the crossing.',
+  'The repair team replaced the damaged western rail.',
+  'The inspector confirmed that the new rail passed inspection.',
+  'The council reopened the crossing for passenger trains.']
+ const volume=log.map((sentence,i)=>'Chapter '+(i+1)+'\n'+sentence).join('\n')
+ await p.setInputFiles('#file',{name:'Rail.txt',mimeType:'text/plain',buffer:Buffer.from(volume)})
+ await p.waitForSelector('#result details details',{state:'attached'})
+ const chaptersText=await p.locator('#result details details p').allTextContents()
+ assert.deepEqual(chaptersText,log)
  if(process.env.DOCLENS_BOOK){
   await p.reload()
   await p.setInputFiles('#file',process.env.DOCLENS_BOOK)
@@ -49,6 +61,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   const pages=await p.locator('.reading-guide button').allTextContents()
   assert.equal(selected.length,8)
   const cites=selected.map((text,i)=>[Number(pages[i].split(' ').at(-1)),text])
+  assert((await p.innerText('#result')).includes('61 of 61 sections'))
   assert.equal(cites.filter(([n])=>n>=125&&n<=247).length,4)
   assert(cites.some(([n,t])=>n===185&&t.includes('offer of marriage')))
   assert(cites.some(([n,t])=>n===197&&t.includes('prejudiced')))
@@ -58,6 +71,9 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    await p.waitForFunction(()=>globalThis.reviewRows?.length)
    const pool=await p.evaluate(()=>globalThis.reviewRows)
    assert.equal(pool.length,160)
+   assert.equal(new Set(pool.map(r=>r.section)).size,61)
+   const payload=await p.evaluate(()=>GeminiReview.prepare('Overview',globalThis.reviewRows,false))
+   assert.deepEqual(payload.sources,pool.map(r=>'Section '+r.section+' — '+r.text))
    require('node:fs').writeFileSync(process.env.DOCLENS_CHECK+'.pool',JSON.stringify(pool))
   }
   if(process.env.DOCLENS_CHECK)require('node:fs').writeFileSync(process.env.DOCLENS_CHECK,JSON.stringify(cites))

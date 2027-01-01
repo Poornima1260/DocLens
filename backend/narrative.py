@@ -50,8 +50,9 @@ def anchor(sources,n,quote,text):
     if len(set(names))>=2 and original.index(names[0])>original.index(names[-1]):return
     return n,original
 
-def narrative(sources,claims,*,retain_sources=False):
+def narrative(sources,claims,*,retain_sources=False,labels=None):
     total=len(sources)
+    def phase(n):return labels[n-1] if labels else stage(n,total)
     results={}
     # A heading added by the browser is metadata, not evidence on the cited page.
     passages=[re.sub(r'^(?:chapter|part|section)\s+.{1,150}? — ', '',s,flags=re.I) for s in sources]
@@ -59,7 +60,7 @@ def narrative(sources,claims,*,retain_sources=False):
         pair=anchor(passages,c.id,c.quote or c.text,c.text)
         if not pair:continue
         n,quote=pair
-        results[n]=dict(id=n,text=c.text,quote=quote,stage=stage(n,total))
+        results[n]=dict(id=n,text=c.text,quote=quote,stage=phase(n))
     ordered=[results[i] for i in sorted(results)]
     if len({c['stage'] for c in ordered})==3:
         return ordered
@@ -68,7 +69,7 @@ def narrative(sources,claims,*,retain_sources=False):
         for label in ('Opening','Middle','Closing'):
             if any(r['stage']==label for r in ordered):
                 continue
-            ids=[i for i in range(1,total+1) if stage(i,total)==label]
+            ids=[i for i in range(1,total+1) if phase(i)==label]
             if not ids:
                 continue
             chosen=[c.id for c in claims if c.id in ids]
@@ -76,10 +77,16 @@ def narrative(sources,claims,*,retain_sources=False):
                 # Reserve room for a turning point even if the model skipped it.
                 cues=r'\b(?:refused|refusal|offer of|realised|realized|prejudiced|rejected|discovered|reversed|rescinded|revealed|abandoned|overturned|changed|decided)\b'
                 pivots=[i for i in ids if re.search(cues,sources[i-1],re.I)]
-                before=[i for i in pivots if i<=total/2]
-                after=[i for i in pivots if i>total/2]
+                centre=(ids[0]+ids[-1])/2
+                before=[i for i in pivots if i<=centre]
+                after=[i for i in pivots if i>centre]
                 chosen=before[-1:]+after[:1]+chosen
-            choices=list(dict.fromkeys(chosen+[ids[0],ids[-1]]))[:4 if label=='Middle' else 2]
+                if labels:
+                    chosen=list(dict.fromkeys(chosen+sorted(pivots,key=lambda i:abs(i-centre))))
+            # Do not pad chapter findings with unrelated boundary sentences.
+            if not labels or not chosen:
+                chosen.extend([ids[0],ids[-1]])
+            choices=list(dict.fromkeys(chosen))[:4 if label=='Middle' else 2]
             for n in choices:
                 results[n]=dict(id=n,text='Original excerpt',quote=sources[n-1],stage=label,excerpt=True)
         return [dict(results[i],partial=True) for i in sorted(results)]
@@ -88,5 +95,47 @@ def narrative(sources,claims,*,retain_sources=False):
         n=1+round(i*(total-1)/7)
         if not any(stage(n,total)==c['stage'] for c in ordered):
             results[n]=dict(id=n,text='Selected passage '+str(i+1),quote=sources[n-1],
-                            stage=stage(n,total),excerpt=True)
+                            stage=phase(n),excerpt=True)
     return [dict(results[i],partial=True) for i in sorted(results)]
+
+
+def chapter_outline(sources):
+    chapters={}
+    for index,source in enumerate(sources,1):
+        heading,_,text=source.partition(' — ')
+        chapters.setdefault(heading,[]).append(dict(source=f"S{index:03}",text=text))
+    outline={}
+    for i,(heading,rows) in enumerate(chapters.items(),1):
+        outline.setdefault(stage(i,len(chapters)),{})[heading]=rows
+    return outline
+
+
+def chapter_summary(sources,claims):
+    passages=[s.partition(' — ')[2] for s in sources]
+    checked=[]
+    for c in claims:
+        if not 1<=c.id<=len(passages) or len(c.quote.split())<5:
+            continue
+        key=canonical(c.quote)
+        if key not in canonical(passages[c.id-1]):
+            matches=[i for i,t in enumerate(passages,1) if key in canonical(t)]
+            if len(key)<28 or len(matches)!=1:
+                continue
+            c=c.model_copy(update={'id':matches[0]})
+        source=passages[c.id-1]
+        # A fear or suspicion is not a confirmed outcome.
+        uncertain=r'\b(?:fear(?:s|ed)?|suspect(?:s|ed)?|rumou?red|unconfirmed|doubt(?:s|ed)?)\b'
+        if re.search(uncertain,source,re.I) and not re.search(uncertain,c.text,re.I):
+            continue
+        if re.search(r'\b(?:hope|plan|decision|promise)\s+(?:of|to|that)\b',source,re.I) and re.search(
+                r'\b(?:hope|plan|decision|promise)[.!]?$',c.text.strip(),re.I):
+            continue
+        if '?' in source or '?' in c.text:
+            continue
+        checked.append(c.model_copy(update={'quote':source}))
+    by_heading={heading:label for label,chapters in chapter_outline(sources).items() for heading in chapters}
+    labels=[by_heading[s.partition(' — ')[0]] for s in sources]
+    result=narrative(passages,checked,retain_sources=True,labels=labels)
+    for item in result:
+        item['section']=sources[item['id']-1].partition(' — ')[0]
+    return result

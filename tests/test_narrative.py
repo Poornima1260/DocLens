@@ -96,3 +96,35 @@ class MiddleEvidence(unittest.TestCase):
         self.assertTrue({13,17}.issubset(r['id'] for r in middle))
         self.assertTrue(all(r['partial'] for r in result))
         self.assertTrue(all(r['excerpt'] and r['quote']==rows[r['id']-1] for r in middle))
+
+class ChapterReview(unittest.TestCase):
+    def test_outline_and_guards(self):
+        from backend.narrative import chapter_outline,chapter_summary
+        from backend.server import Claim
+        lines=['Did the panel approve the project?',
+               'The panel released a report about the project.',
+               'The council feared the crossing was closed.',
+               'The team discovered a fault in the bridge.',
+               'The crew repaired the east support.',
+               'The bridge reopened for passenger service.']
+        sources=[f'Section {i} — {line}' for i,line in enumerate(lines,1)]
+        outline=chapter_outline(sources)
+        self.assertEqual(outline['Middle']['Section 4'][0]['source'],'S004')
+        claims=[Claim(id=i,text=text,quote=lines[i-1]) for i,text in [
+            (1,'The panel approved the project.'),(2,lines[1]),
+            (3,'The crossing was closed.'),(4,lines[3]),(6,lines[5])]]
+        result=chapter_summary(sources,claims)
+        self.assertEqual([r['id'] for r in result],[2,4,6])
+        self.assertEqual([r['stage'] for r in result],['Opening','Middle','Closing'])
+        self.assertEqual([r['quote'] for r in result],[lines[1],lines[3],lines[5]])
+
+    def test_uneven_sections_and_ambiguous_evidence(self):
+        from backend.narrative import chapter_summary
+        from backend.server import Claim
+        duplicate='The committee reviewed the original decision.'
+        rows=['Section 1 — '+duplicate]*7+['Section 2 — The court reversed the ruling.',
+            'Section 3 — The final order took effect today.']
+        claims=[Claim(id=8,text=duplicate,quote=duplicate),
+                Claim(id=8,text='The court reversed the ruling.',quote='The court reversed the ruling.')]
+        result=chapter_summary(rows,claims)
+        self.assertEqual([(r['id'],r['stage']) for r in result if not r.get('excerpt')],[(8,'Middle')])

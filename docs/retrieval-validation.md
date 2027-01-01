@@ -31,3 +31,14 @@ All eight displayed selections and 160 review inputs matched the corresponding P
 Elizabeth rejects Darcy's proposal and tells him how strongly she has opposed marrying him (page 185). He gives her a letter (186). As she examines his account and reconsiders Wickham, her confidence in her own judgment gives way to shame (191–197). By their later conversation Darcy still wants to marry her, but explicitly asks whether her feelings have changed (349). The final chapter identifies her as Mrs. Darcy (367). Page numbers refer only to the local 370-page edition.
 
 Two free Gemini calls tested the revised inputs. The first retained only opening statements. The grouped run also produced no supported middle paraphrase. Two initially accepted opening claims lost a prediction qualifier and a condition. Offline replay rejected both after the fix. The reader labels missing-stage evidence as excerpts. The final qualifier checks have not been retested live. A reliable generated whole-book narrative remains unverified.
+
+## Chapter-first review
+
+The browser groups eligible sentences by detected heading, ranks within each chapter and preserves selected whole-document turning points. It allocates one sentence per readable section before filling the remaining review budget. If more than 160 sections are available it samples them. Chapter and page labels are separate from source text. Review uses one optional Gemini request per submission. The private Windows server groups the selected evidence by chapter and then by thirds of the chapter list. A short quote must match its cited passage or uniquely locate a passage. Claims are checked against the sentence. Missing stages use labeled originals, never invented transitions.
+
+### Validation and limits
+
+* Chrome on preview and production preserved the six stages of a separate rail safety report, including a prohibition before repairs. The bridge journal, transport, table, link and multi-file checks also passed.
+* The 370-page public-domain fixture produced 61 chapters. Independent PDF extraction matched all 160 candidate sentences and eight guide excerpts to the indicated pages. Chapter 34 preserved the proposal on page 185 and chapter 36 the reassessment on page 197. This novel was used during tuning.
+* Three free Gemini trials used the same chapter pool. Numeric IDs were confused with list positions. Distinct source labels plus quotations improved alignment. In the last run a fear about Scotland on page 258 became a categorical statement. The final uncertainty guard rejected it in offline replay. No subsequent live call was made.
+* Replay retained generated statements on pages 4 and 348, with original evidence in the middle. A further guard removed the page 289 compression because it omitted what the hope concerned. The draft still misses central events and the ending. Retrieval coverage is not a whole-book comprehension score. The earlier full-PDF path was not re-evaluated.

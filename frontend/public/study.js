@@ -109,15 +109,18 @@ const Study=(()=>{
   return summary
  }
  // Preserve full sentences, polarity and source coordinates. Never join across pages.
- function readingGuide(rows,pool){
+ function readingGuide(rows,pool,chapters=[]){
+  const headings=new Map(chapters.map((chapter,i)=>[chapter.heading,i+1]))
+  let section=0
   if(!Intl.Segmenter)return []
   const blocks=[],seen=new Set(),events=[]
   for(const r of rows){
+   if(headings.has(r)){section=headings.get(r);continue}
    if(r.origin!=='Page text'||!r.text.trim()||/^(chapter|section|part)\s+\w+[.]?$/i.test(r.text))continue
    const last=blocks.at(-1)
-   if(!last||last.page!==r.page||Math.abs(last.x-r.x)>.075||
+   if(!last||last.section!==section||last.page!==r.page||Math.abs(last.x-r.x)>.075||
       r.y-last.bottom>.04||r.y<last.bottom-.015||last.text.length>6000){
-    blocks.push({page:r.page,x:r.x,bottom:r.y+r.h,text:r.text})
+    blocks.push({section,page:r.page,x:r.x,bottom:r.y+r.h,text:r.text})
    }else{
     last.text+=' '+r.text
     last.bottom=r.y+r.h
@@ -140,7 +143,7 @@ const Study=(()=>{
     const names=[...new Set(text.slice(1).match(/\b[A-Z][a-z]{2,}\b/g)||[])]
     // Prefer changes in understanding and decisions over routine actions.
     const pivot=/\b(?:realized|realised|discovered|mistaken|misjudged|misunderstood|prejudiced|regretted|revealed|refused|confessed|rejected|offer of|admitted that|changed (?:her|his|their) mind|overturned|abandoned|rescinded|reversed|contradicted|exposed|withdrawn|escaped|eloped|ran away|consequences)\b/i.test(text)
-    events.push({text,page:block.page,score:score+(pivot?8:0),names})
+    events.push({text,section:block.section,page:block.page,score:score+(pivot?8:0),names})
    }
   }
   // Recurring subjects help distinguish central events from incidental dialogue.
@@ -155,17 +158,40 @@ const Study=(()=>{
    return Array.from({length:n},(_,i)=>items.slice(Math.floor(i*items.length/n),
     Math.floor((i+1)*items.length/n)).reduce((a,b)=>a.score>=b.score?a:b))
   }
-  pool.push(...choose(events,160).map(({page,text})=>({page,text,origin:'Sentence'})))
-  if(events.length<=8)return events
-  // Use physical pages rather than sentence density for the visible guide.
-  const start=events[0].page,length=events.at(-1).page-start+1
-  const parts=[[],[],[]]
-  for(const event of events)parts[Math.floor(3*(event.page-start)/length)].push(event)
-  if(parts.some((part,i)=>part.length<[2,4,2][i]))return choose(events,8)
-  const first=parts[0],last=parts[2]
-  const lead=Math.ceil(first.length/6),end=Math.floor(last.length*5/6)
-  return [...choose(first.slice(0,lead),1),...choose(first.slice(lead),1),
-   ...choose(parts[1],4),...choose(last.slice(0,end),1),...choose(last.slice(end),1)]
+  const landmarks=new Set(overviewEvents(events))
+  // First reduce each chapter, then combine the chapter evidence in source order.
+  const groups=chapters.map(()=>[])
+  for(const event of events)if(event.section)groups[event.section-1].push(event)
+  const active=groups.filter(group=>group.length)
+  if(active.length>=3){
+   const summaries=new Set()
+   for(const group of active){
+    const best=choose(group,1)[0]
+    const other=group.filter(e=>e!==best)
+    const selected=[best,...choose(other,2),...group.filter(e=>landmarks.has(e))]
+    for(const event of selected)summaries.add(event)
+    chapters[best.section-1].sentences=group.filter(e=>summaries.has(e))
+   }
+   const candidates=events.filter(e=>summaries.has(e))
+   // Give each chapter one place before distributing the remaining budget.
+   const required=new Set(choose(active.map(group=>choose(group,1)[0]),160))
+   for(const event of landmarks)if(event.section&&required.size<160)required.add(event)
+   for(const event of choose(candidates.filter(e=>!required.has(e)),160-required.size))required.add(event)
+   for(const event of candidates)if(required.has(event))pool.push({page:event.page,text:event.text,section:event.section,origin:'Sentence'})
+  }else pool.push(...choose(events,160).map(({page,text})=>({page,text,origin:'Sentence'})))
+  return [...landmarks]
+  function overviewEvents(candidates){
+   if(candidates.length<=8)return candidates
+   // Use physical pages rather than sentence density for the visible guide.
+   const start=events[0].page,length=events.at(-1).page-start+1
+   const parts=[[],[],[]]
+   for(const event of candidates)parts[Math.floor(3*(event.page-start)/length)].push(event)
+   if(parts.some((part,i)=>part.length<[2,4,2][i]))return choose(candidates,8)
+   const first=parts[0],last=parts[2]
+   const lead=Math.ceil(first.length/6),end=Math.floor(last.length*5/6)
+   return [...choose(first.slice(0,lead),1),...choose(first.slice(lead),1),
+    ...choose(parts[1],4),...choose(last.slice(0,end),1),...choose(last.slice(end),1)]
+  }
  }
  // Keep chapter boundaries and page coordinates. Skip repeated page furniture.
  function book(rows,question,limit){
@@ -240,7 +266,7 @@ const Study=(()=>{
     const best=slice.reduce((a,b)=>score(b)>score(a)?b:a)
     digest.push({...best,text:g.title.text+' — '+best.text})
    }
-   out.chapters.push({title:g.title.text,digest})
+   out.chapters.push({title:g.title.text,heading:g.title,digest})
    if(!picks.includes(g))continue
    for(let i=0;i<count;i++){
     const span=passages.slice(Math.floor(i*passages.length/count),Math.floor((i+1)*passages.length/count))
@@ -362,13 +388,16 @@ const Study=(()=>{
     const relevant=named.length?selected.filter(h=>named.some(w=>concepts(h.text).includes(w))):selected
     hits.push(...relevant.slice(0,limit).map(h=>s.docs.length===1?h:{...h,sourceLabel:'File '+String.fromCharCode(65+s.docs.indexOf(d))+', page '+(h.page-d.start+1)}))
     if(summary&&!/\b(?:chapter|part|section)\s+\w+/i.test(q)){
-     const pool=[],guide=readingGuide(rows,pool)
-     if(s.docs.length===1&&pool.length>24)synthesis=pool
+     const pool=[],guide=readingGuide(rows,pool,selected.chapters)
+     if(s.docs.length===1&&(pool.length>24||pool.length>=6&&pool[0].section))synthesis=pool
      if(guide.length){
       const box=add(result,'details','')
       box.className='reading-guide'
       box.open=s.docs.length===1
-      if(synthesis)add(result,'small','Gemini review can use '+synthesis.length+' sentences across '+new Set(synthesis.map(r=>r.page)).size+' pages.')
+      if(synthesis){
+       const sectionCount=new Set(synthesis.map(r=>r.section).filter(Boolean)).size
+       add(result,'small','Review pool · '+synthesis.length+' sentences · '+new Set(synthesis.map(r=>r.page)).size+' pages'+(sectionCount?' · '+sectionCount+' of '+selected.chapters.length+' sections':''))
+      }
       add(box,'summary',d.name+' · Reading guide')
       add(box,'small','Selected sentences in document order. These excerpts can omit events and context.')
       let previousStage=''
@@ -377,7 +406,7 @@ const Study=(()=>{
        if(d.end-d.start>=5&&previousStage!==stage)add(box,'b',stage)
        previousStage=stage
        add(box,'p',event.text)
-       add(box,'button',ref(s,event.page),()=>{view(event.page);$('source').scrollIntoView({block:'center'})})
+       add(box,'button',(event.section?selected.chapters[event.section-1].title+' · ':'')+ref(s,event.page),()=>{view(event.page);$('source').scrollIntoView({block:'center'})})
       }
      }
     }
@@ -388,9 +417,9 @@ const Study=(()=>{
      for(const chapter of selected.chapters){
       const part=add(tree,'details','')
       add(part,'summary',chapter.title)
-      for(const h of chapter.digest){
+      for(const h of chapter.sentences||chapter.digest){
        add(part,'p',h.text)
-       add(part,'button','View on '+ref(s,h.page),()=>{view(h.page,h);$('source').scrollIntoView({block:'center'})})
+       add(part,'button','View on '+ref(s,h.page),()=>{view(h.page,chapter.sentences?undefined:h);$('source').scrollIntoView({block:'center'})})
       }
      }
      if(s.docs.length===1&&!synthesis){
