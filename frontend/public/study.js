@@ -128,11 +128,15 @@ const Study=(()=>{
   }
   const segmenter=new Intl.Segmenter('en',{granularity:'sentence'})
   for(const block of blocks){
-   let prefix=''
+   let prefix='',previous=''
    for(const part of segmenter.segment(block.text)){
     const text=(prefix+part.segment).trim()
     prefix=''
     if(/\b(?:Mr|Mrs|Ms|Dr|Prof|St)\.$/.test(text)){prefix=text+' ';continue}
+    // Keep the actual adjacent sentence, even when it was too short to rank.
+    const pair=previous+' '+text
+    const context=/^[“·"A-Z]/.test(previous)&&pair.length<=560&&block.text.includes(pair)?pair:text
+    previous=text
     if(text.length<32||text.length>340||!/^["“·]?[A-Z]/.test(text)||
        !/[.!?][”"’·]?$/.test(text)||seen.has(text)||!block.text.includes(text))continue
     seen.add(text)
@@ -143,7 +147,7 @@ const Study=(()=>{
     const names=[...new Set(text.slice(1).match(/\b[A-Z][a-z]{2,}\b/g)||[])]
     // Prefer changes in understanding and decisions over routine actions.
     const pivot=/\b(?:realized|realised|discovered|mistaken|misjudged|misunderstood|prejudiced|regretted|revealed|refused|confessed|rejected|offer of|admitted that|changed (?:her|his|their) mind|overturned|abandoned|rescinded|reversed|contradicted|exposed|withdrawn|escaped|eloped|ran away|consequences)\b/i.test(text)
-    events.push({text,section:block.section,page:block.page,score:score+(pivot?8:0),names})
+    events.push({text,context,section:block.section,page:block.page,score:score+(pivot?8:0),names})
    }
   }
   // Recurring subjects help distinguish central events from incidental dialogue.
@@ -396,7 +400,7 @@ const Study=(()=>{
       box.open=s.docs.length===1
       if(synthesis){
        const sectionCount=new Set(synthesis.map(r=>r.section).filter(Boolean)).size
-       add(result,'small','Review pool · '+synthesis.length+' sentences · '+new Set(synthesis.map(r=>r.page)).size+' pages'+(sectionCount?' · '+sectionCount+' of '+selected.chapters.length+' sections':''))
+       add(result,'small','Review pool · '+synthesis.length+' passages · '+new Set(synthesis.map(r=>r.page)).size+' pages'+(sectionCount?' · '+sectionCount+' of '+selected.chapters.length+' sections':''))
       }
       add(box,'summary',d.name+' · Reading guide')
       add(box,'small','Selected sentences in document order. These excerpts can omit events and context.')
@@ -405,7 +409,16 @@ const Study=(()=>{
        const stage=['Opening','Middle','Closing'][Math.floor(3*(event.page-d.start)/(d.end-d.start+1))]
        if(d.end-d.start>=5&&previousStage!==stage)add(box,'b',stage)
        previousStage=stage
-       add(box,'p',event.text)
+       const excerpt=add(box,'p',event.text)
+       if(event.context!==event.text){
+        const toggle=add(box,'button','Show context',()=>{
+         const expand=toggle.getAttribute('aria-expanded')!=='true'
+         excerpt.textContent=expand?event.context:event.text
+         toggle.textContent=expand?'Hide context':'Show context'
+         toggle.setAttribute('aria-expanded',String(expand))
+        })
+        toggle.setAttribute('aria-expanded','false')
+       }
        add(box,'button',(event.section?selected.chapters[event.section-1].title+' · ':'')+ref(s,event.page),()=>{view(event.page);$('source').scrollIntoView({block:'center'})})
       }
      }

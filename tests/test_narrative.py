@@ -143,3 +143,12 @@ class ClauseEvidence(unittest.TestCase):
         self.assertEqual(accepted(line,fact+'.'),[fact])
         self.assertEqual(accepted(line,'Maya completed the coastal survey and visited the island.'),[])
         self.assertEqual(accepted(fact+'; this was false and she had only the right to visit.',fact+'.'),[])
+
+    def test_plan_is_not_an_outcome(self):
+        from backend.narrative import chapter_summary
+        from backend.server import Claim
+        line='Mira hoped to retain the right to use the workshop.'
+        sources=['Section 1 — '+line,'Section 2 — The workshop closed for repairs.',
+                 'Section 3 — Repairs were complete on Monday.']
+        claim=Claim(id=1,text='Mira retained the right to use the workshop.',quote=line)
+        self.assertTrue(all(r.get('excerpt') for r in chapter_summary(sources,[claim])))

@@ -123,6 +123,10 @@ def chapter_summary(sources,claims):
                 continue
             c=c.model_copy(update={'id':matches[0]})
         source=passages[c.id-1]
+        # Intent to retain a right does not establish that it was retained.
+        intent=r'\b(?:advisable|intended|planned|hoped|wanted) to retain\b'
+        if re.search(intent,source,re.I) and re.search(r'\bretained\b',c.text,re.I) and not re.search(r'\bretained\b',source,re.I):
+            continue
         # A fear or suspicion is not a confirmed outcome.
         uncertain=r'\b(?:fear(?:s|ed)?|suspect(?:s|ed)?|rumou?red|unconfirmed|doubt(?:s|ed)?)\b'
         if re.search(uncertain,source,re.I) and not re.search(uncertain,c.text,re.I):
